@@ -1,3 +1,5 @@
+> **SUPERSEDED on 29 Nov 2026 by `docs/PLAN-v2.md`.** Kept for history; do not plan from this file.
+
 # 01. Updated plan (supersedes the earlier Claude Doc)
 
 Date: 14 Nov 2026. Confidence tags: [V] verified from a source this session, [S] secondary source, [K] general knowledge not

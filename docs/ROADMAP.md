@@ -1,3 +1,5 @@
+> **29 Nov 2026:** phases are re-sliced and re-ordered in `docs/PLAN-v2.md` (plan of record). This file keeps the decisions (DR-000..009), research and risk register.
+
 # ROADMAP: YTDLP for Android
 
 Date: 17 Nov 2026. Owner: Muzammil Awan. Status: proposal, awaiting owner approval. Revised 17 Nov 2026 against the live

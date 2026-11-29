@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run once at the start of every Claude web chat, from anywhere:  bash tools/sandbox/setup.sh
+# 1) takes a baseline git snapshot (so make-delivery.sh can list deleted files later)
+# 2) reassembles the owner's toolchain zip parts (toolchain-*.zip in uploads) and writes toolchain/env.sh
+# Layout the owner's prefetch script must produce (docs/WORKFLOW-CLAUDE-WEB.md section 4):
+#   android-sdk/  gradle-home/  MANIFEST.sha256  (+ jdk17/ optional)   (big files split as <name>.chunk001, .chunk002, ...)
+set -u
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+UP="${UPLOADS:-/mnt/user-data/uploads}"
+TC="${TOOLCHAIN_DIR:-$HOME/toolchain}"
+GIT=(git -c user.name=sandbox -c user.email=sandbox@local)
+cd "$REPO"
+
+if [ ! -d .git ]; then
+  git init -q && "${GIT[@]}" add -A && "${GIT[@]}" commit -qm baseline && echo "baseline snapshot created"
+else
+  echo "git repo present; baseline = HEAD"
+fi
+
+shopt -s nullglob
+parts=("$UP"/toolchain-*.zip)
+if [ ${#parts[@]} -eq 0 ]; then
+  echo "NO TOOLCHAIN PARTS in $UP: only slices with needs=none are possible; everything else is untested."
+  exit 0
+fi
+mkdir -p "$TC"
+for z in "${parts[@]}"; do unzip -q -o "$z" -d "$TC" || { echo "FAILED to unzip $z"; exit 1; }; done
+# join split files: name.chunk001 name.chunk002 ... -> name
+for first in $(find "$TC" -name '*.chunk001' | sort); do
+  base="${first%.chunk001}"
+  cat "$base".chunk[0-9][0-9][0-9] > "$base" && rm -f "$base".chunk[0-9][0-9][0-9]
+done
+if [ -f "$TC/MANIFEST.sha256" ]; then
+  (cd "$TC" && sha256sum -c --quiet MANIFEST.sha256) && echo "toolchain checksums OK" || { echo "CHECKSUM MISMATCH: ask the owner to re-send the parts"; exit 1; }
+else
+  echo "warning: no MANIFEST.sha256, parts not verified"
+fi
+chmod -R u+x "$TC/jdk17/bin" "$TC/android-sdk" 2>/dev/null || true
+chmod +x "$REPO/gradlew" 2>/dev/null
+{
+  if [ -d "$TC/jdk17" ]; then echo "export JAVA_HOME=\"$TC/jdk17\""; echo 'export PATH="$JAVA_HOME/bin:$PATH"'; fi   # jdk17 part is optional: the sandbox JDK 21 also builds this project (Java target 17)
+  echo "export ANDROID_HOME=\"$TC/android-sdk\""
+  echo 'export ANDROID_SDK_ROOT="$ANDROID_HOME"'
+  echo "export GRADLE_USER_HOME=\"$TC/gradle-home\""
+  echo 'export GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.offline=true"'
+} > "$TC/env.sh"
+echo "sdk.dir=$TC/android-sdk" > "$REPO/local.properties"
+echo "toolchain ready. Next: source $TC/env.sh && ./gradlew --offline testDebugUnitTest lintDebug --console=plain"

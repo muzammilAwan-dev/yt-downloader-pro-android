@@ -64,7 +64,7 @@ and replaced later.
 | `tools/` | build/check helpers (PowerShell; `.sh` variants for other machines) |
 | `dist/` | local APK output (git-ignored) |
 
-Start with `AGENTS.md` (contribution rules), then `docs/STATE.md` (current state, short), then `docs/01-PLAN.md`.
+Start with `AGENTS.md` (rules), then `docs/STATE.md` (current state, short), `features.json` (slice status), then `docs/PLAN-v2.md` (plan of record).
 `opencode.jsonc` and `.opencode/commands/` hold the shared AI-agent workflow (`/next`, `/verify`, `/review`, `/handoff`).
 
 ## Documentation index
@@ -74,7 +74,12 @@ Start with `AGENTS.md` (contribution rules), then `docs/STATE.md` (current state
 | `docs/STATE.md` | current state and next steps (short, kept current) |
 | `docs/PROGRESS.md` | append-only history with pasted command output; search it, do not read it whole |
 | `docs/RESEARCH-LOG.md` | dated research findings `R1`, `R2`, ... with sources |
-| `docs/01-PLAN.md` | plan, scope, phases, risks |
+| `docs/PLAN-v2.md` | plan of record: phases P0-P9, slices, AI workflow rules, security notes |
+| `docs/WORKFLOW-CLAUDE-WEB.md` | how a phase is run in a Claude web chat: kickoff prompt, sandbox toolchain, delivery zip + git line |
+| `docs/ROADMAP.md` | decisions DR-000..009 and research behind the plan (phases are re-sliced in PLAN-v2) |
+| `docs/DEEPSEEK_WORKFLOW.md` | optional DeepSeek web build loop (`tools/ds_bridge.py`) |
+| `docs/DS_QUICKSTART.md` | quick start for the DeepSeek loop |
+| `docs/01-PLAN.md` | superseded by PLAN-v2; kept for history |
 | `docs/02-ARCHITECTURE.md` | architecture and state machine |
 | `docs/03-SNAPTUBE-REA-FINDINGS.md` | observations from the owner's static analysis of a competitor (ideas only, no code) |
 | `docs/04-OPEN-SOURCE-REFERENCES.md` | open-source prior art and the owner's desktop app |
