@@ -16,3 +16,6 @@ Older history (to 29 Nov 2026, 123 KB): `docs/archive/PROGRESS-to-2026-11-29.md`
 - Prefetch now caches only what `testDebugUnitTest` needs (lint and release opt-in via `-WithLint` / `-WithRelease`, `-ExtraTasks` for dependency waves), trims build-tools, frees scratch space. Reason: first run grew past 1.7 GB of scratch.
 - Sandbox = compile + unit tests only; lint/APK/R8/device are owner-side. P0-5 now `needs=owner`. Docs/STATE/features updated.
 - Prefetch now always wipes the old work folder, parts and leftover java/Gradle processes first (`-Keep` reuses the download cache).
+
+## 2026-12-01 device-test batching (process, no app code changed)
+- Added workflow section 7 (batched device sessions T1/T2/T3), `docs/evidence/device-backlog.md`, AGENTS rule 7.

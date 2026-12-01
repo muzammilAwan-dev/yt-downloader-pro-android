@@ -46,5 +46,8 @@ Batch all new dependencies of a phase into one wave.
 - The git line is PowerShell 5.1 safe (`;`, not `&&`), starts with `git rm` for files Claude deleted, then `git add -A; git commit -m "..."; git push`. Run it in the repo folder after extracting.
 - The report states: slices done, verify output summary (BUILD line and counts if run), untested items, what only the owner can test, next phase.
 
-## 7. Device reports (owner, after a phase)
-Install the APK yourself (`tools\build-debug.ps1`) and run the P1 matrix. Send back in the next chat: the in-app session log (Share), screenshots, and any problem you felt (slow, odd, confusing), even if no log shows it. Claude triages with `grep` on the log, turns each defect into one regression-tested slice, and asks before guessing.
+## 7. Device testing is batched (owner tests only when necessary)
+- Claude never asks for a device test after small or low-risk changes (UI text, layout, refactors, docs, tests, pure logic). It appends the check it would want to `docs/evidence/device-backlog.md` (one line: slice, what to look at, expected result) and moves on. Host tests are the default proof; unproven items stay `host_green`.
+- Claude asks for a device session only when (a) the phase is a gate (P1, P4 site samples, P8), (b) a slice touches foreground service, storage/publication, engine/permissions, recovery or the updater and the backlog now has such an item, or (c) at phase end the backlog holds a risky item. Even then it asks once per phase, as ONE session covering the whole backlog, and says why.
+- Planned sessions: T1 = P1 gate (covers P0-P3 so far), T2 = P4 sites (can reuse T1's install), T3 = before 1.0 (P8). Pre-releases from P5 let other people test too.
+- Owner session: install the APK (`tools\build-debug.ps1`), run the listed items, send back the in-app session log (Share), screenshots, and anything that felt wrong even if no log shows it. Claude triages with `grep`, turns each defect into one regression-tested slice, and asks before guessing. Cleared items move from the backlog to `docs/evidence/`.

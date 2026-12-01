@@ -11,6 +11,7 @@ Read order: this file, `docs/STATE.md`, `features.json`, the one `docs/phases/<i
 4. Commit each verified slice (Conventional Commits). Keep `docs/STATE.md` within 60 lines; append at most 10 lines per slice to `docs/PROGRESS.md`.
 5. Two failed attempts at one slice: stop, write a note in `docs/RESEARCH-LOG.md`, ask the owner. At phase end, deliver and wait for `next`.
 6. `python3 tools/check_repo.py` must pass before any delivery.
+7. Device checks are batched: append them to `docs/evidence/device-backlog.md`; never ask the owner to test small or low-risk changes; ask only as the workflow doc section 7 allows.
 
 ## Always
 - Be factual. Never invent versions or APIs: look them up (newest sources first) or mark `TODO(verify)`; log research in `docs/RESEARCH-LOG.md`.
