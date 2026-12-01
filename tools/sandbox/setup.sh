@@ -44,5 +44,8 @@ chmod +x "$REPO/gradlew" 2>/dev/null
   echo "export GRADLE_USER_HOME=\"$TC/gradle-home\""
   echo 'export GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.offline=true"'
 } > "$TC/env.sh"
+# fallback if ./gradlew insists on downloading Gradle: the unpacked distribution is shipped, call `gradle --offline ...`
+GBIN=$(find "$TC/gradle-home/wrapper/dists" -maxdepth 4 -type d -path '*/gradle-*/bin' 2>/dev/null | head -1)
+if [ -n "$GBIN" ]; then chmod u+x "$GBIN"/* 2>/dev/null || true; echo "export PATH=\"$GBIN:\$PATH\"" >> "$TC/env.sh"; fi
 echo "sdk.dir=$TC/android-sdk" > "$REPO/local.properties"
-echo "toolchain ready. Next: source $TC/env.sh && ./gradlew --offline testDebugUnitTest lintDebug --console=plain"
+echo "toolchain ready. Next: source $TC/env.sh && ./gradlew --offline testDebugUnitTest lintDebug --console=plain   (if it tries to download Gradle: use \`gradle --offline ...\` instead)"

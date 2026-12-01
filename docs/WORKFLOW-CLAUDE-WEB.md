@@ -24,9 +24,11 @@ Phase: P0. Work on the YTDLP Android repo in the attached zip.
 - Do not edit `.github/workflows/` without the owner's explicit approval in the chat.
 - Never run `git push`; the owner does. The sandbox `.git` is only a baseline for detecting deleted files.
 
-## 4. Toolchain parts (what the owner's prefetch script must produce)
+## 4. Toolchain parts (produced by `tools\sandbox\prefetch-toolchain.bat`)
+Owner runs the .bat in the repo (internet, 10-20 min; flags `-Clean`, `-SkipLint`, `-SkipRelease`), then uploads every `toolchain-NN.zip` from `%USERPROFILE%\ytdlp-toolchain\parts`. Re-run after each dependency wave. Contract:
 Needed because the sandbox has no internet: Gradle cannot download anything, so everything must be in an offline cache.
 - Files `toolchain-01.zip`, `toolchain-02.zip`, ... each a valid zip, at most 30 MB. Files larger than about 25 MB are split into `<name>.chunk001`, `.chunk002`, ... stored in separate zips; `setup.sh` joins them and verifies `MANIFEST.sha256` (in part 01, hashes of the joined files).
+- The script ships only: platform + Linux build-tools (SDK), `modules-2` dependency cache, the unpacked Gradle distribution. It leaves out transforms, daemon files, the Gradle zip, locks, build cache, sources, JDK.
 - Layout after unzip: `android-sdk/` (`platforms/android-37`, `build-tools/37.0.0`, `licenses/`), `gradle-home/` (`wrapper/dists` with Gradle 9.6.0 and `caches/modules-2` with every dependency of a clean `testDebugUnitTest lintDebug assembleDebug assembleRelease` run), optional `jdk17/` (the sandbox has JDK 21, which builds this project; Java target is 17).
 - Linux-specific artifacts: a Windows Gradle run caches only Windows binaries (AGP's `aapt2` has per-OS jars). The script must add the Linux variant of every such artifact; the first sandbox run is the proof (`./gradlew --offline ...`). A "missing artifact" error means: tell the owner the exact coordinate.
 - Size is unknown until the script runs (expect hundreds of MB, so many parts). If the chat's upload limit is too small, slim it: clean cache only, drop sources/javadoc, skip `jdk17/`. Measure first, decide then.
