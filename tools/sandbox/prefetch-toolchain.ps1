@@ -8,22 +8,26 @@
    3. Android SDK: platform from your local SDK + LINUX build-tools downloaded from Google
    4. stage only what the sandbox needs (no transforms, no daemon, no Gradle zip, no sources) and pack it
   Output: <WorkDir>\parts\toolchain-01.zip, toolchain-02.zip, ...  Upload ALL of them to the new chat with the repo zip.
-  Re-run it after every "dependency wave" (docs/WORKFLOW-CLAUDE-WEB.md section 5); the Gradle download cache is reused.
+  Re-run it after every "dependency wave" (docs/WORKFLOW-CLAUDE-WEB.md section 5). Every run starts by deleting the old work folder, old parts and leftover Gradle/java processes of earlier runs.
 .PARAMETER RepoPath   repo folder (default: the repo this script lives in)
 .PARAMETER WorkDir    scratch + output folder, default %USERPROFILE%\ytdlp-toolchain (keep it OUTSIDE the repo)
 .PARAMETER BuildTools build-tools revision to ship, default 37.0.0
 .PARAMETER PartMB     max part size, default 28 (limit is 30)
-.PARAMETER Clean      delete WorkDir first (fresh download of everything)
-.PARAMETER SkipLint, SkipRelease   smaller cache if the upload count is too high (tell Claude what you skipped)
+.PARAMETER Keep       do NOT wipe the Gradle download cache and downloads from the previous run (faster re-run). Default: everything old is deleted first
+.PARAMETER ExtraTasks  extra Gradle tasks to run so their dependencies get cached (a dependency wave names them, e.g. -ExtraTasks spotlessCheck,detekt)
+.PARAMETER WithLint, WithRelease   also cache lint / R8+release dependencies (large; off by default, the sandbox only compiles and runs unit tests)
+.PARAMETER FullBuildTools   keep the whole Linux build-tools (default drops renderscript, linkers, dexdump, split-select)
 #>
 param(
   [string]$RepoPath = "",
   [string]$WorkDir = (Join-Path $env:USERPROFILE "ytdlp-toolchain"),
   [string]$BuildTools = "37.0.0",
   [int]$PartMB = 28,
-  [switch]$Clean,
-  [switch]$SkipLint,
-  [switch]$SkipRelease
+  [switch]$Keep,
+  [switch]$WithLint,
+  [switch]$WithRelease,
+  [switch]$FullBuildTools,
+  [string[]]$ExtraTasks = @()
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -72,20 +76,43 @@ Write-Host "repo: $RepoPath"
 Write-Host "sdk:  $sdk  (platform $compileSdk, build-tools $BuildTools)"
 Write-Host "work: $WorkDir"
 
-if ($Clean -and (Test-Path $WorkDir)) { Remove-Item -Recurse -Force $WorkDir }
 $gradleHome = Join-Path $WorkDir "gradle-home"
 $stage = Join-Path $WorkDir "stage"
 $partsDir = Join-Path $WorkDir "parts"
 $dlDir = Join-Path $WorkDir "dl"
+$extrasDir = Join-Path $WorkDir "extras"
+
+# ---------- 0b. cleanup of everything left by earlier (good or failed) runs ----------
+Step "Cleanup of old runs"
+try { & (Join-Path $RepoPath "gradlew.bat") "--stop" | Out-Null } catch { }
+$global:LASTEXITCODE = 0
+try {
+  Get-CimInstance Win32_Process -Filter "Name = 'java.exe'" -ErrorAction Stop |
+    Where-Object { $_.CommandLine -and $_.CommandLine -like "*ytdlp-toolchain*" -and $_.ProcessId -ne $PID } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; Write-Host "stopped leftover java process $($_.ProcessId)" }
+} catch { }
+function Remove-Tree([string]$path) {
+  if (-not (Test-Path $path)) { return }
+  try { Remove-Item -Recurse -Force $path -ErrorAction Stop } catch { cmd /c rmdir /s /q "`"$path`"" 2>$null }
+  if (Test-Path $path) { throw "Could not delete $path. Close programs using it (Explorer window, antivirus scan) and re-run." }
+}
+if ($Keep) {
+  foreach ($d in @($stage, $partsDir, $extrasDir, (Join-Path $dlDir "bt-extract"))) { Remove-Tree $d }
+  Write-Host "kept the Gradle download cache and downloads; removed old stage, parts and extras"
+} else {
+  Remove-Tree $WorkDir
+  Write-Host "removed the whole old work folder: $WorkDir"
+}
 foreach ($d in @($gradleHome, $dlDir)) { New-Item -ItemType Directory -Force $d | Out-Null }
 
 # ---------- 1. real build with a clean Gradle home ----------
 Step "Gradle build (downloads Gradle + every dependency into a clean cache)"
 $env:GRADLE_USER_HOME = $gradleHome
 $tasks = @("testDebugUnitTest")
-if (-not $SkipLint) { $tasks += "lintDebug" }
-$tasks += "assembleDebug"
-if (-not $SkipRelease) { $tasks += "assembleRelease" }
+if ($WithLint) { $tasks += "lintDebug" }
+if ($WithRelease) { $tasks += "assembleRelease" }
+if ($ExtraTasks.Count -gt 0) { $tasks += $ExtraTasks }
+Write-Host ("tasks: " + ($tasks -join " "))
 Push-Location $RepoPath
 try {
   & .\gradlew.bat @tasks "--continue" "--no-daemon" "--console=plain"
@@ -202,6 +229,11 @@ New-Item -ItemType Directory -Force (Split-Path $btDest) | Out-Null
 Move-Item $sp.Directory.FullName $btDest
 Copy-Item (Join-Path $btSrc "package.xml") (Join-Path $btDest "package.xml") -Force
 Remove-Item -Recurse -Force (Join-Path $btDest "renderscript") -ErrorAction SilentlyContinue
+if (-not $FullBuildTools) {
+  foreach ($pat in @("llvm-rs-cc", "bcc_compat", "*-linux-android*-ld", "*-linux-androideabi-ld", "dexdump", "split-select")) {
+    Get-ChildItem $btDest -Filter $pat -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
 
 # ---------- 4. stage only what is needed from the Gradle home ----------
 Step "Staging (no transforms, daemon, locks, Gradle zip, build cache)"
@@ -211,6 +243,9 @@ if ($LASTEXITCODE -ge 8) { throw "robocopy of modules-2 failed ($LASTEXITCODE)" 
 robocopy (Join-Path $gradleHome "wrapper\dists") (Join-Path $ghOut "wrapper\dists") /E /XF *.zip *.lck /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy of wrapper\dists failed ($LASTEXITCODE)" }
 $global:LASTEXITCODE = 0
+# free scratch space: keep only the download cache (modules-2) and the Gradle distribution for the next run
+Get-ChildItem (Join-Path $gradleHome "caches") -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "modules-2" } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+foreach ($d in @("daemon", "native", ".tmp", "notifications")) { Remove-Item -Recurse -Force (Join-Path $gradleHome $d) -ErrorAction SilentlyContinue }
 if (-not (Get-ChildItem (Join-Path $ghOut "wrapper\dists") -Recurse -Filter "*.ok" -ErrorAction SilentlyContinue)) {
   Warn "Gradle distribution marker (.ok) not found; the sandbox may try to download Gradle."
 }
@@ -309,7 +344,7 @@ Write-Host "Heaviest staged items:"
 Get-ChildItem $stage -Recurse -File | Sort-Object Length -Descending | Select-Object -First 8 | ForEach-Object {
   Write-Host ("  {0} MB  {1}" -f (MB $_.Length), $_.FullName.Substring($stage.Length + 1))
 }
-if ($parts.Count -gt 20) { Warn "$($parts.Count) parts. If the chat refuses that many uploads, re-run with -SkipRelease and/or -SkipLint and tell Claude what you skipped." }
+if ($parts.Count -gt 20) { Warn "$($parts.Count) parts. If the chat refuses that many uploads, tell me the number and the heaviest items above; we will trim further." }
 Write-Host ""
 Write-Host "Next: upload ALL toolchain-*.zip from $partsDir plus the repo zip to a new Claude chat." -ForegroundColor Green
 try { Start-Process explorer.exe $partsDir } catch { }

@@ -41,6 +41,7 @@ Rules for this repo:
 The owner uploads the repo zip (plus toolchain zip parts when needed); Claude works the phase's slices in its sandbox, verifies, and returns the full zip and a one-line git command. Details: `docs/WORKFLOW-CLAUDE-WEB.md`.
 - The sandbox has no internet in bash, so each slice carries `needs` in `features.json`: `none` (docs/scripts), `toolchain` (JDK, SDK, Gradle offline cache), `new-deps` (adds or bumps a dependency: two-step, workflow doc §5), `owner` (device or decision).
 - Without toolchain parts Claude may only do `needs=none` slices and must label everything else untested.
+- The sandbox is lean: compile + unit tests only. Lint, APK builds, R8 and all device tests are the owner's (PC or CI); Claude labels them untested and the owner reports back logs, screenshots and felt issues.
 
 ## 3. Phase map (new order)
 

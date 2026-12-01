@@ -12,3 +12,7 @@ Older history (to 29 Nov 2026, 123 KB): `docs/archive/PROGRESS-to-2026-11-29.md`
 - Added `tools/sandbox/prefetch-toolchain.ps1` + `.bat` (clean-cache build, Linux aapt2 fetch, Linux build-tools, trimmed staging, parts <= 28 MB with 25 MB chunking); `setup.sh` now also puts the shipped Gradle distribution on PATH as a fallback.
 - NOT run: the PowerShell script was written without a PowerShell/Windows available (static review only). First owner run and the first offline sandbox build are the proof.
 
+## 2026-11-30 lean sandbox (process tooling, no app code changed)
+- Prefetch now caches only what `testDebugUnitTest` needs (lint and release opt-in via `-WithLint` / `-WithRelease`, `-ExtraTasks` for dependency waves), trims build-tools, frees scratch space. Reason: first run grew past 1.7 GB of scratch.
+- Sandbox = compile + unit tests only; lint/APK/R8/device are owner-side. P0-5 now `needs=owner`. Docs/STATE/features updated.
+- Prefetch now always wipes the old work folder, parts and leftover java/Gradle processes first (`-Keep` reuses the download cache).

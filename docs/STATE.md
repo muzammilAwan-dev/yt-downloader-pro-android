@@ -36,4 +36,4 @@ light theme, large text, TalkBack, Wi-Fi-only override, batch buttons, parallel 
 
 ## Environment
 - Owner PC: Windows, PowerShell 5.1, JDK 17.0.21, Android SDK platform 37.0, build-tools 37.0.0, AGP 9.5.1, Gradle 9.6.0 (wrapper). `docs/dev-setup.md`.
-- Claude web sandbox: no internet in bash; needs the owner's toolchain parts (workflow doc §4). Without them: docs-only slices, everything else "untested".
+- Claude web sandbox: no internet in bash; needs the owner's toolchain parts (workflow doc §4). Verifies compile + unit tests only; lint/APK/R8/device = owner PC or CI.

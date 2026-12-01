@@ -6,7 +6,7 @@ Read order: this file, `docs/STATE.md`, `features.json`, the one `docs/phases/<i
 
 ## How to work
 1. One phase per owner request, done in slices: one concern, at most 5 files, one verify command, one `features.json` entry. State the slice before editing.
-2. Tests first for logic (fake `Engine`), smallest change, then `./gradlew testDebugUnitTest lintDebug --console=plain` (`.\gradlew.bat` on Windows). Quote the real BUILD line and counts.
+2. Tests first for logic (fake `Engine`), smallest change, then `./gradlew --offline testDebugUnitTest --console=plain` in the sandbox (owner PC/CI also run `lintDebug`). Quote the real BUILD line and counts; lint, APK and R8 are untested in the sandbox.
 3. Set `host_green` only after the verify command passed and you saw the output. Never set `device_green`. Mark unrun code "untested".
 4. Commit each verified slice (Conventional Commits). Keep `docs/STATE.md` within 60 lines; append at most 10 lines per slice to `docs/PROGRESS.md`.
 5. Two failed attempts at one slice: stop, write a note in `docs/RESEARCH-LOG.md`, ask the owner. At phase end, deliver and wait for `next`.
