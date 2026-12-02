@@ -49,9 +49,10 @@ The owner uploads the repo zip (plus toolchain zip parts when needed); Claude wo
 | Phase | Goal | Maps to old | Gate | Verified by |
 |---|---|---|---|---|
 | **P0 Foundations** | Lean context, state machine, quality gates, UI test harness | new + Phase R | Line budgets pass, gates green in CI | host |
-| **P1 Device gate** | Turn "implemented" into "accepted" for Phase 1/2A/2B | Phase 1 close-out | `docs/evidence/device-matrix.md` filled | owner |
+| **P1 Device gate** | Turn "implemented" into "accepted" for Phase 1/2A/2B. P1-1 (matrix prep) runs early; the owner session T1 runs after P3b so one install covers everything | Phase 1 close-out | `docs/evidence/device-matrix.md` filled | owner |
 | **P2 Engine resilience** | Survive YouTube changes without runtime code | 2F (pulled forward) | Refresh runbook works from clean checkout; error mapping from real warning text | host |
 | **P3 Reliability finish** | A queue you can trust under kill/cancel/low disk | 2B remainder | Race tests green; measurement table | host + owner |
+| **P3b Quick share sheet + progress notification** | Share from any app -> quick sheet over it -> Download -> background download with a progress notification (owner request 2 Dec) | new, `docs/17-UX-SPEC.md` | U1-U4 and throttle tests green on host; device rows batched into T1 | host (device in T1) |
 | **P4 Multi-site evidence** | "unknown" → dated evidence per site | 2C | Every claimed site has dated evidence | owner samples |
 | **P5 Release pipeline + OSS hygiene** | Signed, checksummed, contributor-ready; ship 0.x previews | part of Phase 3 | A tagged pre-release is built, signed, verified | host + owner |
 | **P6 Media tools** | Desktop parity | 2D-1..4 | Per sub-phase, see §5 | host + owner |
@@ -112,6 +113,12 @@ Why this order:
 - **P7 Self-update:** as ROADMAP 2G, plus: pin the expected signing-certificate digest in code and compare it before the installer hand-off; separate `github` and `fdroid` flavors with the updater disabled in the F-Droid one [K: F-Droid policy on self-updating apps, verify before submitting].
 - **P8 Hardening:** TalkBack/large text/contrast/touch targets, baseline profile + macrobenchmark, battery numbers, final two-device matrix.
 - **P9 Candidates:** only after 1.0 and only with the written threat model (2E) or the spike result (2H).
+
+## 5b. Product additions from the 2 Dec research
+- **UX and flow:** `docs/17-UX-SPEC.md` is the spec (share quick sheet as a separate translucent activity, honest progress, one-recovery-button errors, accessibility rules U1-U8). Phase `P3b` builds it; the spec's acceptance rules become tests.
+- **Optimization and QoL:** `docs/18-OPTIMIZATION-AND-QOL.md` (release-build performance rules, baseline profile, throttled progress, MoSCoW backlog mapped to P3b/P6/P8/P9).
+- **Trade-off, stated plainly:** batching device tests (one session T1 after P3b) means P0, P2, P3 and P3b stack up host-only. Mitigation: host tests, screenshot tests, and device-backlog rows written as each risky slice lands. If T1 finds a foundational bug, it costs more than an early smoke test would have; the owner may call an early smoke test at any time.
+- **Already decided, not reopened:** UIDT/WorkManager are not adopted (DR-005; analysis in `docs/ROADMAP.md`).
 
 ## 6. Security and supply-chain additions [Web unless tagged]
 

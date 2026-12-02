@@ -80,3 +80,6 @@ The next quality increment replaces raw heights with eight standard short-edge p
 source dimensions and resolution-first codec-compatible bounded planning. New preset rendering remains phone-untested.
 This is not an exact-format or audio-only picker. Queue/library destinations, foreground notifications and
 session-aware login remain unfinished. See `PROGRESS.md` for executed JVM/lint/build results and subsequent phone evidence.
+
+## 2 Dec 2026 update
+The researched, testable UX rules now live in `17-UX-SPEC.md`; performance and quality-of-life in `18-OPTIMIZATION-AND-QOL.md`. Share intake becomes a quick sheet (P3b, DR-010). This file stays as the resource list.

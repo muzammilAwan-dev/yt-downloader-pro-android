@@ -76,6 +76,8 @@ Start with `AGENTS.md` (rules), then `docs/STATE.md` (current state, short), `fe
 | `docs/RESEARCH-LOG.md` | dated research findings `R1`, `R2`, ... with sources |
 | `docs/PLAN-v2.md` | plan of record: phases P0-P9, slices, AI workflow rules, security notes |
 | `docs/WORKFLOW-CLAUDE-WEB.md` | how a phase is run in a Claude web chat: kickoff prompt, sandbox toolchain, delivery zip + git line |
+| `docs/17-UX-SPEC.md` | UX spec: share quick sheet flow, notifications, progress, errors, accessibility, acceptance rules |
+| `docs/18-OPTIMIZATION-AND-QOL.md` | performance rules, quality-of-life backlog (MoSCoW) and differentiators |
 | `docs/ROADMAP.md` | decisions DR-000..009 and research behind the plan (phases are re-sliced in PLAN-v2) |
 | `docs/DEEPSEEK_WORKFLOW.md` | optional DeepSeek web build loop (`tools/ds_bridge.py`) |
 | `docs/DS_QUICKSTART.md` | quick start for the DeepSeek loop |

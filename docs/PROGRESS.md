@@ -19,3 +19,7 @@ Older history (to 29 Nov 2026, 123 KB): `docs/archive/PROGRESS-to-2026-11-29.md`
 
 ## 2026-12-01 device-test batching (process, no app code changed)
 - Added workflow section 7 (batched device sessions T1/T2/T3), `docs/evidence/device-backlog.md`, AGENTS rule 7.
+
+## 2026-12-02 UX and optimization research, docs updated (no app code changed)
+- Added `docs/17-UX-SPEC.md`, `docs/18-OPTIMIZATION-AND-QOL.md`, `docs/phases/P3b.md`; PLAN-v2 phase map (+P3b, §5b), `features.json` (+8 slices), STATE, ROADMAP (DR-010, DR-011), README, docs 11/15, workflow §7, device-backlog seeds.
+- Sources: developer.android.com (FGS restrictions, progress-centric notifications, Compose performance and accessibility, Material3 release notes), NN/g response-time and progress-indicator articles, YTDLnis/Seal listings. Nothing built or run.

@@ -56,3 +56,5 @@ tokens, assets and navigation labels, not a traced replica.
 - Desktop MIT notice is included in `app/src/main/assets/licenses/ytdlp-desktop-icon-MIT.txt` and credited in
   `THIRD_PARTY_NOTICES.md`. No competitor assets or desktop source code copied.
 - New downloads/logs use `Download/YTDLP` and `Download/YTDLP-logs`; existing ClipHarbor files are left untouched.
+
+See `17-UX-SPEC.md` (flows, notifications, accessibility rules) and `18-OPTIMIZATION-AND-QOL.md` (performance rules, QoL backlog); they supersede the loose UX notes above where they differ.

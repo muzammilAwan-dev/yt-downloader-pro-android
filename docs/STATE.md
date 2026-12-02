@@ -22,6 +22,8 @@ Process (Claude web chat): `docs/WORKFLOW-CLAUDE-WEB.md`. Decisions DR-000..009:
 ## Current phase: P0 Foundations (see `docs/phases/P0.md`)
 - Done (host): P0-1 docs diet, P0-2 `features.json` + `tools/check_repo.py`.
 - Next: P0-5 and P0-7 (need nothing new), then the dependency wave P0-3/P0-4/P0-6 (needs new deps; see workflow doc §5).
+- Owner-requested core flow: share from any app -> quick sheet -> background download with progress notification = phase P3b (`docs/17-UX-SPEC.md`, `docs/phases/P3b.md`).
+- Device tests are batched: one session T1 after P3b (workflow doc §7).
 - After P0: P1 device gate (owner), P2 engine resilience, P3 reliability finish, P4 multi-site, P5 release, P6 media tools, P7 self-update, P8 1.0.
 
 ## Open owner checks (cannot be automated; list lives in P1)
