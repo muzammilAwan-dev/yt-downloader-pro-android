@@ -20,7 +20,7 @@ coroutines = "1.9.0"
 
 # Durable queue (official stable/release sources rechecked 16 Nov 2026, R76/R77)
 room = "2.8.5"
-ksp = "2.3.14"
+ksp = "2.3.15"
 
 # Engine: youtubedl-android 0.18.1 bundles yt-dlp 2025.11.12 + QuickJS + ffmpeg (docs/RESEARCH-LOG.md R14-R16)
 ytdlpAndroid = "0.18.1"
