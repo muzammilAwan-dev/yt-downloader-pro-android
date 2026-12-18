@@ -1,6 +1,6 @@
 # STATE: read first (budget: 60 lines; history lives in docs/archive/)
 
-Updated 29 Nov 2026. Plan of record: `docs/PLAN-v2.md`. Machine state: `features.json` (agents set `host_green` only; the owner sets `device_green`).
+Updated 17 Dec 2026. Plan of record: `docs/PLAN-v2.md`. Machine state: `features.json` (agents set `host_green` only; the owner sets `device_green`).
 Process (Claude web chat): `docs/WORKFLOW-CLAUDE-WEB.md`. Decisions DR-000..009: `docs/ROADMAP.md` §1. Old long STATE/PROGRESS: `docs/archive/`.
 
 ## Product
@@ -15,15 +15,16 @@ Process (Claude web chat): `docs/WORKFLOW-CLAUDE-WEB.md`. Decisions DR-000..009:
 - Phase 2A shell (Home / Downloads / Library, link canonicalisation): host-tested; screenshots and device NOT PASSED. `docs/evidence/phase2a-delivery.md`.
 - Phase 2B (partial): Wi-Fi-only + `ACCESS_NETWORK_STATE`, startup sweep of `IS_PENDING`/staging, batch queue actions, `-N` setting, capped retry backoff.
   Host-tested; measurement table and stamped APK still missing.
-- Last recorded host check (17 Nov, Windows): BUILD SUCCESSFUL, 353 tests, 0 failures, 1 symlink skip; lint 0 errors / 7 warnings. Not re-run since.
+- Last host checks: sandbox 17 Dec `testDebugUnitTest` BUILD SUCCESSFUL, 379 tests, 0 failures, 0 skipped; owner PC 17 Nov lint 0 errors / 7 warnings (not re-run).
 - Device evidence that exists: engine run and saves on Android 10 (`docs/evidence/phase1-owner-feedback.md`, `engine-refresh-2026.10.26.md`).
   Earlier `6bb477b` failed with media 403s after backgrounding (`foreground-6bb477b.md`); the engine refresh is not a proven general fix.
 
 ## Current phase: P0 Foundations (see `docs/phases/P0.md`)
-- Done (host): P0-1 docs diet, P0-2 `features.json` + `tools/check_repo.py`.
-- Next: P0-5 and P0-7 (need nothing new), then the dependency wave P0-3/P0-4/P0-6 (needs new deps; see workflow doc §5).
+- Zip 1 delivered 17 Dec: P0-0 sandbox baseline (379 tests, 0 failures), P0-7 ADR 0002, P0-5 R8 + keep rules (sandbox R8 and unsigned `assembleRelease` succeed; launch untested), and the **dependency wave** (AGP 9.5.3, Gradle 9.9.4, Spotless, detekt, Robolectric/Roborazzi, Actions by SHA). The wave is NOT verified: the toolchain parts lack these deps.
+- Next (owner): `tools\sandbox\prefetch-toolchain.bat -ExtraTasks spotlessCheck,detekt`, upload the new parts, start P0b. P0b: verify P0-6, P0-3 (format + detekt baseline), P0-4 (screenshot tests).
+- Open owner decision: Compose BOM 2026.11.01 reportedly needs compileSdk 37.1+; kept at 2026.09.00 (R84).
 - Owner-requested core flow: share from any app -> quick sheet -> background download with progress notification = phase P3b (`docs/17-UX-SPEC.md`, `docs/phases/P3b.md`).
-- Device tests are batched: one session T1 after P3b (workflow doc §7).
+- Device tests are batched: one session T1 after P3b (workflow doc §7). Backlog: `docs/evidence/device-backlog.md`.
 - After P0: P1 device gate (owner), P2 engine resilience, P3 reliability finish, P4 multi-site, P5 release, P6 media tools, P7 self-update, P8 1.0.
 
 ## Open owner checks (cannot be automated; list lives in P1)

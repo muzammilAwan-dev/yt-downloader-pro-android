@@ -3,6 +3,28 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.detekt)
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    // Report only until slice P0-3 records a baseline, so the existing CI detekt step does not fail.
+    ignoreFailures = true
+}
+
+// Robolectric would download its Android image at test run time. Resolving it through Gradle puts it in
+// the dependency cache, so tests also run offline.
+val robolectricImage = configurations.create("robolectricImage") { isTransitive = false }
+val robolectricJars = tasks.register<Sync>("robolectricJars") {
+    from(robolectricImage)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(robolectricJars)
+    maxHeapSize = "1g"
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
+    systemProperty("roborazzi.test.record", "true")
 }
 
 room { schemaDirectory("$projectDir/schemas") }
@@ -40,7 +62,7 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true // keep rules: proguard-rules.pro. No resource shrinking: the engine reads res/raw/ytdlp.
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -56,6 +78,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -79,6 +105,15 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    "robolectricImage"(libs.robolectric.android.all)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

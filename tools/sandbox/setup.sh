@@ -35,6 +35,12 @@ if [ -f "$TC/MANIFEST.sha256" ]; then
 else
   echo "warning: no MANIFEST.sha256, parts not verified"
 fi
+# some sandboxes ship only a Java runtime; Gradle needs javac
+if [ ! -d "$TC/jdk17" ] && ! command -v javac >/dev/null; then
+  echo "no javac: installing openjdk-21-jdk-headless from the Ubuntu mirror"
+  { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-21-jdk-headless; } >/tmp/jdk-install.log 2>&1 \
+    || echo "WARNING: JDK install failed (see /tmp/jdk-install.log); ask the owner for the jdk17 part"
+fi
 chmod -R u+x "$TC/jdk17/bin" "$TC/android-sdk" 2>/dev/null || true
 chmod +x "$REPO/gradlew" 2>/dev/null
 {
@@ -47,5 +53,21 @@ chmod +x "$REPO/gradlew" 2>/dev/null
 # fallback if ./gradlew insists on downloading Gradle: the unpacked distribution is shipped, call `gradle --offline ...`
 GBIN=$(find "$TC/gradle-home/wrapper/dists" -maxdepth 4 -type d -path '*/gradle-*/bin' 2>/dev/null | head -1)
 if [ -n "$GBIN" ]; then chmod u+x "$GBIN"/* 2>/dev/null || true; echo "export PATH=\"$GBIN:\$PATH\"" >> "$TC/env.sh"; fi
+# sandbox only: AGP defaults to a build-tools revision the parts may not ship, so point it at the shipped one
+BT=$(ls "$TC/android-sdk/build-tools" | sort -V | tail -1)
+# older parts dropped tools AGP only checks for; unit tests never run them, so a stub that fails loudly is enough
+for t in dexdump split-select; do
+  f="$TC/android-sdk/build-tools/$BT/$t"
+  if [ ! -e "$f" ]; then
+    printf '#!/bin/sh\necho "sandbox stub: %s is not shipped" >&2\nexit 1\n' "$t" > "$f"; chmod +x "$f"
+    echo "stubbed build-tools/$BT/$t (not in the toolchain parts)"
+  fi
+done
+mkdir -p "$TC/gradle-home/init.d"
+cat > "$TC/gradle-home/init.d/sandbox-build-tools.gradle" <<EOF
+allprojects {
+  pluginManager.withPlugin('com.android.application') { android.buildToolsVersion = '$BT' }
+}
+EOF
 echo "sdk.dir=$TC/android-sdk" > "$REPO/local.properties"
 echo "toolchain ready. Next: source $TC/env.sh && ./gradlew --offline testDebugUnitTest lintDebug --console=plain   (if it tries to download Gradle: use \`gradle --offline ...\` instead)"

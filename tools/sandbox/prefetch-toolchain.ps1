@@ -16,7 +16,7 @@
 .PARAMETER Keep       do NOT wipe the Gradle download cache and downloads from the previous run (faster re-run). Default: everything old is deleted first
 .PARAMETER ExtraTasks  extra Gradle tasks to run so their dependencies get cached (a dependency wave names them, e.g. -ExtraTasks spotlessCheck,detekt)
 .PARAMETER WithLint, WithRelease   also cache lint / R8+release dependencies (large; off by default, the sandbox only compiles and runs unit tests)
-.PARAMETER FullBuildTools   keep the whole Linux build-tools (default drops renderscript, linkers, dexdump, split-select)
+.PARAMETER FullBuildTools   keep the whole Linux build-tools (default drops renderscript and linkers; AGP needs dexdump and split-select)
 #>
 param(
   [string]$RepoPath = "",
@@ -30,6 +30,8 @@ param(
   [string[]]$ExtraTasks = @()
 )
 $ErrorActionPreference = "Stop"
+# "powershell -File" passes "-ExtraTasks a,b" as one string, so split it here
+$ExtraTasks = @($ExtraTasks | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Add-Type -AssemblyName System.IO.Compression
@@ -230,7 +232,7 @@ Move-Item $sp.Directory.FullName $btDest
 Copy-Item (Join-Path $btSrc "package.xml") (Join-Path $btDest "package.xml") -Force
 Remove-Item -Recurse -Force (Join-Path $btDest "renderscript") -ErrorAction SilentlyContinue
 if (-not $FullBuildTools) {
-  foreach ($pat in @("llvm-rs-cc", "bcc_compat", "*-linux-android*-ld", "*-linux-androideabi-ld", "dexdump", "split-select")) {
+  foreach ($pat in @("llvm-rs-cc", "bcc_compat", "*-linux-android*-ld", "*-linux-androideabi-ld")) {
     Get-ChildItem $btDest -Filter $pat -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
   }
 }

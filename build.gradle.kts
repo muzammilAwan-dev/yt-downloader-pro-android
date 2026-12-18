@@ -7,4 +7,18 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
+    alias(libs.plugins.detekt) apply false
+    alias(libs.plugins.spotless)
+}
+
+// Formatting gate. Rules come from .editorconfig. Sources are not formatted yet (slice P0-3).
+spotless {
+    kotlin {
+        target("app/src/**/*.kt")
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        target("*.gradle.kts", "app/*.gradle.kts")
+        ktlint(libs.versions.ktlint.get())
+    }
 }

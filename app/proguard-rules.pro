@@ -1,3 +1,16 @@
-# Project-specific R8/ProGuard rules.
-# Release shrinking is disabled for now (see app/build.gradle.kts); this file becomes relevant in Phase 3.
-# AGP 9 fails the build if a declared ProGuard file is missing, hence the placeholder.
+# R8 rules for release builds. The engine (youtubedl-android 0.18.1) ships no consumer rules.
+# Open-source app: keep real names so stack traces in the owner's diagnostic log stay readable.
+-dontobfuscate
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+
+# Engine and ffmpeg wrappers, including the JSON mapper classes.
+-keep class com.yausername.** { *; }
+# ZipUtils.unzip: commons-compress creates zip extra-field classes reflectively (docs/RESEARCH-LOG.md).
+-keep class org.apache.commons.compress.archivers.zip.** { *; }
+# Jackson databind is reflection driven.
+-keep class com.fasterxml.jackson.** { *; }
+
+# Jackson's optional desktop-Java support; these classes do not exist on Android.
+-dontwarn java.beans.ConstructorProperties
+-dontwarn java.beans.Transient
+-dontwarn org.w3c.dom.bootstrap.DOMImplementationRegistry

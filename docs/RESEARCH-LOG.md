@@ -450,3 +450,18 @@ C:\Users\Malku\AppData\Local\Android\Sdk\ ANDROID_HOME
   Releases (DR-008) with `REQUEST_INSTALL_PACKAGES` scoped to the updater (DR-009); engine updates stay APK-bundled.
   No runtime engine code download, no engine behavior test, and the desktop extension's exact image-saver path remains
   unknown (`[?]`).
+
+- **R82 (17 Dec 2026, P0-0 sandbox baseline):** Offline `./gradlew --offline testDebugUnitTest` on the 35 toolchain parts (generated 1 Dec, repo HEAD bdd9d58):
+  BUILD SUCCESSFUL, 379 tests, 0 failures, 0 skipped (owner PC 17 Nov: 353 tests, 1 symlink skip; the suite grew since, and the symlink case runs on Linux).
+  Three sandbox gaps fixed in `tools/sandbox/setup.sh`, none touch the app: (1) AGP 9.5.1 wants build-tools 36.0.0 but the parts ship 37.0.0 -> init script sets `buildToolsVersion` to the shipped one;
+  (2) AGP rejects build-tools without `dexdump`/`split-select`, which `prefetch-toolchain.ps1` deleted -> setup stubs them, and the prefetch script now keeps them;
+  (3) the sandbox has a JRE without `javac` -> setup installs `openjdk-21-jdk-headless` from the Ubuntu mirror. R8 also runs offline here (`minifyReleaseWithR8`, unsigned `assembleRelease` 59 MB), so P0-5 has sandbox evidence.
+- **R83 (17 Dec 2026, P0-5 R8 keep rules):** youtubedl-android 0.18.1 ships no consumer rules. Another app (mp3fy, docs/android.md) reports R8 on, APK installs, then `ZipUtils.unzip` dies with `NoClassDefFoundError`,
+  so the rules keep `com.yausername.**`, commons-compress `archivers.zip.**` and Jackson, plus `-dontwarn` for three desktop-Java classes R8 reported. Minify only, no resource shrinking.
+  Result: R8 and `assembleRelease` succeed in the sandbox; engine classes, `assets/engine/yt-dlp-2026.10.26` (SHA-256 matches the pin) are in the APK. Runtime launch and first extraction on a minified build are NOT tested (P1 row).
+  Same source: the unpacked ffmpeg is 4 KB-aligned and refuses to run on 16 KB-page devices (Android 15+ images), even though the APK libs are aligned. Lead for P1/P8, unverified here.
+- **R84 (17 Dec 2026, P0 dependency wave, versions looked up today):** AGP 9.5.3 (9.5.2 and 9.5.3 exist; min Gradle 9.6.0, JDK 17). Gradle 9.9.4 (10 Dec; 9 security fixes since 9.9.0); SHA-256 `b2e94884...de9f9b` computed from the official GitHub distribution.
+  Spotless 8.12.0 (21 Nov), ktlint 1.8.0 (2.0.0 is 10 days old), detekt 2.0.0-alpha.7 (alpha; 1.x does not support AGP 9), Roborazzi 1.80.0 (built with Kotlin 2.3.21; the repo's 2.2.10 reads it, unproven),
+  Robolectric 4.18 (SDK 37 needs 4.17+; SDK 36+ needs JDK 21 and CI uses 17, so tests pin SDK 35, image `15-robolectric-14663667-2-i7` from Robolectric's `DefaultSdkProvider` source).
+  Actions pinned by SHA: checkout v7.0.1, setup-java v6.3.0, upload-artifact v7.0.2, setup-gradle v6.5.0 (`cache-provider: basic`, the MIT path; v6 default caching is proprietary), emulator-runner v2.38.0. Paparazzi rejected: its layoutlib natives are per-OS artifacts the prefetch script does not cross-fetch.
+  **Conflict with PLAN-v2 P0-6:** the plan lists Compose BOM 2026.11.01. Other projects report its AARs need `compileSdk` 37.1 or higher. Not bumped; BOM stays 2026.09.00. Owner decision (needs platform 37.x on the PC and in the toolchain).

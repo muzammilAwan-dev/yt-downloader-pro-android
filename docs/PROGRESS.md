@@ -23,3 +23,9 @@ Older history (to 29 Nov 2026, 123 KB): `docs/archive/PROGRESS-to-2026-11-29.md`
 ## 2026-12-02 UX and optimization research, docs updated (no app code changed)
 - Added `docs/17-UX-SPEC.md`, `docs/18-OPTIMIZATION-AND-QOL.md`, `docs/phases/P3b.md`; PLAN-v2 phase map (+P3b, §5b), `features.json` (+8 slices), STATE, ROADMAP (DR-010, DR-011), README, docs 11/15, workflow §7, device-backlog seeds.
 - Sources: developer.android.com (FGS restrictions, progress-centric notifications, Compose performance and accessibility, Material3 release notes), NN/g response-time and progress-indicator articles, YTDLnis/Seal listings. Nothing built or run.
+## 2026-12-17 P0 zip 1: P0-0, P0-5, P0-7, dependency wave (host-verified where stated)
+- P0-0: sandbox baseline `testDebugUnitTest` BUILD SUCCESSFUL, 379 tests, 0 failures, 0 skipped (R82). `setup.sh` fixed for build-tools, `dexdump`/`split-select` stubs, missing javac; prefetch keeps those tools and splits `-ExtraTasks a,b`.
+- P0-5: `isMinifyEnabled = true` + `app/proguard-rules.pro` (R83). Sandbox: `minifyReleaseWithR8` and `assembleRelease -x lintVital*` BUILD SUCCESSFUL, unsigned APK 59 MB. Launch of the minified build: untested, P1 row. New manual CI job `release-smoke` (owner approved workflow edits).
+- P0-7: `docs/decisions/0002-state-holder.md`: keep `HomeController` (it is process-scoped, not Activity-scoped).
+- Dependency wave (config only, UNVERIFIED offline): AGP 9.5.3, Gradle 9.9.4 + checksum, Spotless, detekt (report-only), Robolectric/Roborazzi/Compose UI test deps, Actions pinned by SHA (R84). Build wiring checked with `--dry-run` on a copy without the two new plugins. Compose BOM not bumped (R84).
+- features.json: P0-0 and P0-7 `host_green`; P0-3/4/5/6 stay `todo`.

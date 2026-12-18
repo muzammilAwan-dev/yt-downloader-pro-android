@@ -11,8 +11,7 @@
 #     ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD from the environment
 #   * Optional: detekt / ktlintCheck tasks (run automatically if present)
 #
-# Action versions are pinned to majors that exist as of this writing; Dependabot
-# (.github/dependabot.yml) will propose bumps. Re-check them before the first run.
+# Actions are pinned by commit SHA; Dependabot (.github/dependabot.yml) proposes bumps.
 
 name: Android CI
 
@@ -64,16 +63,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle (also validates the wrapper)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # open-source (MIT) caching
 
       - name: Unit tests and Android lint
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug --stacktrace
@@ -86,7 +87,7 @@ jobs:
 
       - name: Upload diagnostic reports (failures only)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-reports-unit-tests
           path: |
@@ -102,7 +103,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The emulator is slow, so every later step is skipped until androidTest sources exist.
       - name: Detect instrumented tests
@@ -117,14 +118,16 @@ jobs:
 
       - name: Set up JDK 17
         if: steps.detect.outputs.present == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle
         if: steps.detect.outputs.present == 'true'
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # open-source (MIT) caching
 
       - name: Enable KVM for the emulator
         if: steps.detect.outputs.present == 'true'
@@ -135,7 +138,7 @@ jobs:
 
       - name: Run connected tests
         if: steps.detect.outputs.present == 'true'
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           arch: x86_64
@@ -144,11 +147,35 @@ jobs:
 
       - name: Upload diagnostic reports (failures only)
         if: failure() && steps.detect.outputs.present == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-reports-instrumented
           path: "**/build/reports/androidTests/"
           retention-days: 7
+
+  release-smoke:
+    name: Minified release build (R8 smoke, unsigned)
+    # Manual runs only. Needs no signing secrets and publishes no APK.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # open-source (MIT) caching
+
+      - name: Assemble release
+        run: ./gradlew --no-daemon assembleRelease --stacktrace
 
   build-artifact:
     name: Build and upload APK
@@ -159,16 +186,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic # open-source (MIT) caching
 
       - name: Decode signing key (release only)
         if: ${{ inputs.variant == 'release' }}
@@ -203,7 +232,7 @@ jobs:
           sha256sum ./*.apk | tee SHA256SUMS.txt
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: yt-downloader-pro-android-${{ inputs.variant }}-${{ github.sha }}
           path: |
