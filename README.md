@@ -78,6 +78,8 @@ Start with `AGENTS.md` (rules), then `docs/STATE.md` (current state, short), `fe
 | `docs/WORKFLOW-CLAUDE-WEB.md` | how a phase is run in a Claude web chat: kickoff prompt, sandbox toolchain, delivery zip + git line |
 | `docs/17-UX-SPEC.md` | UX spec: share quick sheet flow, notifications, progress, errors, accessibility, acceptance rules |
 | `docs/18-OPTIMIZATION-AND-QOL.md` | performance rules, quality-of-life backlog (MoSCoW) and differentiators |
+| `docs/19-WRAPPER-CONTINGENCY.md` | what to do if `youtubedl-android` stops: options, forks seen, triggers |
+| `docs/20-PO-TOKEN-SPIKE.md` | research note on YouTube PO tokens: need, options, security gate, decision |
 | `docs/ROADMAP.md` | decisions DR-000..009 and research behind the plan (phases are re-sliced in PLAN-v2) |
 | `docs/DEEPSEEK_WORKFLOW.md` | optional DeepSeek web build loop (`tools/ds_bridge.py`) |
 | `docs/DS_QUICKSTART.md` | quick start for the DeepSeek loop |

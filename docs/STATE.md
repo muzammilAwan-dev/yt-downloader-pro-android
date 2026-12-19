@@ -19,8 +19,9 @@ Process (Claude web chat): `docs/WORKFLOW-CLAUDE-WEB.md`. Decisions DR-000..009:
 - Device evidence that exists: engine run and saves on Android 10 (`docs/evidence/phase1-owner-feedback.md`, `engine-refresh-2026.10.26.md`).
   Earlier `6bb477b` failed with media 403s after backgrounding (`foreground-6bb477b.md`); the engine refresh is not a proven general fix.
 
-## Current phase: P0 complete (18 Dec); next P1 device gate (`check_repo.py --next`: P1-1 doc, P2-5/P2-6 notes)
+## Current phase: P1/P2 documents done (19 Dec); next host work P2-1..P2-4 (toolchain), owner device session T1 after P3b
 - P0 exit gate met: sandbox 400 tests (379 + 21 screenshots), 0 failures; owner PC `lintDebug assembleRelease` OK; Spotless + detekt gates in CI; R8 keep rules; ADR 0002. Only a minified-build launch is untested (device-backlog row).
+- Device matrix ready: `docs/evidence/device-matrix.md` (run at T1). Notes: `docs/19-WRAPPER-CONTINGENCY.md`, `docs/20-PO-TOKEN-SPIKE.md`.
 - Toolchain parts: 57, generated 18 Dec with `-ExtraTasks spotlessCheck,detekt`. Sandbox has ~3 GB RAM; `setup.sh` limits the daemon. Screenshots: `docs/evidence/screens/`.
 - Open owner decision: Compose BOM 2026.11.01 reportedly needs compileSdk 37.1+; kept at 2026.09.00 (R84).
 - Owner-requested core flow: share from any app -> quick sheet -> background download with progress notification = phase P3b (`docs/17-UX-SPEC.md`, `docs/phases/P3b.md`).

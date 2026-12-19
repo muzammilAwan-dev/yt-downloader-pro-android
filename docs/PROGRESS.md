@@ -35,3 +35,8 @@ Older history (to 29 Nov 2026, 123 KB): `docs/archive/PROGRESS-to-2026-11-29.md`
 - P0-3: Spotless (86 files reformatted, `lineEndings = UNIX`), detekt gate with config + baseline (227 entries); CI step `spotlessCheck detekt`. 379 tests unchanged.
 - P0-4: screenshot harness, 21 PNGs in `docs/evidence/screens/` (`./gradlew testDebugUnitTest screenEvidence`). 400 tests, 0 failures.
 - Sandbox: `setup.sh` now limits the Gradle daemon to 1.1 GB (3 GB sandbox). Not done: lint in the sandbox, device checks.
+
+## 2026-12-19 P1-1, P2-5, P2-6 (documents only; nothing built or run on a device)
+- P1-1: `docs/evidence/device-matrix.md`, 15 rows with exact steps, expected result and the log line to grep, two device columns (Android 10, Android 14+).
+- P2-5: `docs/19-WRAPPER-CONTINGENCY.md`. P2-6: `docs/20-PO-TOKEN-SPIKE.md` (R86). README lists both.
+- features.json: P1-1, P2-5, P2-6 `host_green`. No code changed, so no new test run; last full run was 18 Dec (400 tests).
