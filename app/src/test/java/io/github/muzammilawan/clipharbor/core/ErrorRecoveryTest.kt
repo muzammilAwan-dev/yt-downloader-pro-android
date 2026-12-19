@@ -1,8 +1,8 @@
 package io.github.muzammilawan.clipharbor.core
 
-import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.File
 
 class ErrorRecoveryTest {
     @Test fun everyErrorRecoveryAndRetryFlagExactlyMatchTheCheckedInContract() {
@@ -20,9 +20,13 @@ class ErrorRecoveryTest {
     @Test fun onlyImplementedSafeRecoveryOffersFreshResolveAndNoUnsupportedActionPretendsToExist() {
         assertTrue(ErrorRecovery.forCode(ErrorCode.HTTP_403_ON_MEDIA).freshResolve)
         assertTrue(ErrorRecovery.forCode(ErrorCode.NO_SPACE).freshResolve)
-        for (code in listOf(ErrorCode.LOGIN_REQUIRED, ErrorCode.ENGINE_OUTDATED, ErrorCode.JS_RUNTIME_MISSING,
+        for (code in listOf(
+            ErrorCode.LOGIN_REQUIRED, ErrorCode.ENGINE_OUTDATED, ErrorCode.JS_RUNTIME_MISSING,
             ErrorCode.FORMATS_WITHHELD, ErrorCode.GEO_BLOCKED, ErrorCode.UNAVAILABLE, ErrorCode.MERGE_FAILED,
-            ErrorCode.POST_PROCESS_FAILED, ErrorCode.STORAGE_PERMISSION_LOST)) assertFalse(code.name, ErrorRecovery.forCode(code).freshResolve)
+            ErrorCode.POST_PROCESS_FAILED, ErrorCode.STORAGE_PERMISSION_LOST,
+        )) {
+            assertFalse(code.name, ErrorRecovery.forCode(code).freshResolve)
+        }
         assertTrue(ErrorRecovery.forCode(ErrorCode.NETWORK_OFFLINE).explanation.contains("not automatic"))
         assertTrue(ErrorRecovery.forCode(ErrorCode.ENGINE_OUTDATED).explanation.contains("APK"))
         assertEquals(5_000L, ErrorRecovery.forCode(ErrorCode.NETWORK_TIMEOUT).waitMs)

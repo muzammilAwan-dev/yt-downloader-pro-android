@@ -15,14 +15,17 @@ class DownloadEvidence {
         val text = line.removeSuffix("\r")
         when {
             text.startsWith(FILE_MARKER) -> finalPath = text.removePrefix(FILE_MARKER)
+
             text.startsWith(AUDIO_MARKER) -> {
                 selectedAudioId = null
                 val fields = text.removePrefix(AUDIO_MARKER).split('\t')
                 if (fields.size == 3 && fields[1] == "none" && fields[2] !in setOf("none", "NA") &&
-                    Regex("[A-Za-z0-9_.-]{1,128}").matches(fields[2])) {
+                    Regex("[A-Za-z0-9_.-]{1,128}").matches(fields[2])
+                ) {
                     selectedAudioId = parseIds(fields[0])?.singleOrNull()
                 }
             }
+
             text.startsWith(SELECTION_MARKER) -> {
                 // A malformed later selection invalidates every previous selection claim.
                 selectedAudioId = null
@@ -38,6 +41,7 @@ class DownloadEvidence {
                 selectedWidth = if (fields.size == 3) fields[1].toIntOrNull()?.takeIf { it > 0 } else null
                 selectedHeight = fields.last().toIntOrNull()?.takeIf { it > 0 }
             }
+
             else -> {
                 val match = INFO_SELECTION.matchEntire(text) ?: return
                 selectedIds = parseIds(match.groupValues[1]) ?: return
@@ -77,8 +81,7 @@ class DownloadEvidence {
     @Synchronized
     fun audioFormatId(): String? = selectedAudioId
 
-    private fun parseIds(value: String): List<String>? =
-        value.takeIf { it.length <= 256 && FORMAT_IDS.matches(it) }?.split('+')
+    private fun parseIds(value: String): List<String>? = value.takeIf { it.length <= 256 && FORMAT_IDS.matches(it) }?.split('+')
 
     companion object {
         const val FILE_MARKER = "CLIPHARBOR_FILE:"

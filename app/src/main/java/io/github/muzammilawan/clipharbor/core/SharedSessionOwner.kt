@@ -1,9 +1,9 @@
 package io.github.muzammilawan.clipharbor.core
 
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlin.coroutines.CoroutineContext
 
 /**
  * In-process session ownership, not durable storage or foreground protection.
@@ -27,7 +27,9 @@ class SharedSessionOwner<T>(
             val job = SupervisorJob()
             // Replace any Activity/caller Job rather than becoming its child.
             val scope = CoroutineScope(context + job)
-            val value = try { create(scope) } catch (error: Throwable) {
+            val value = try {
+                create(scope)
+            } catch (error: Throwable) {
                 job.cancel()
                 throw error
             }
@@ -38,16 +40,16 @@ class SharedSessionOwner<T>(
             session.owners--
             if (session.owners == 0) {
                 current = null
-                try { stop(session.value) } finally { session.job.cancel() }
+                try {
+                    stop(session.value)
+                } finally {
+                    session.job.cancel()
+                }
             }
         }
     }
 
-    class Attachment<T> internal constructor(
-        val value: T,
-        val scope: CoroutineScope,
-        private val release: () -> Unit,
-    ) : AutoCloseable {
+    class Attachment<T> internal constructor(val value: T, val scope: CoroutineScope, private val release: () -> Unit) : AutoCloseable {
         private var closed = false
 
         override fun close() {

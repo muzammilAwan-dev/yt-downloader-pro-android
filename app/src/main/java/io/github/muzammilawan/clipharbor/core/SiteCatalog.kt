@@ -6,12 +6,7 @@ package io.github.muzammilawan.clipharbor.core
  * Android support is UNKNOWN for every site until it is tested on a phone, so the UI must not imply otherwise.
  * Only the public home page is opened; no in-app browser, login or cookie handling exists in Phase 2A.
  */
-data class SiteShortcut(
-    val id: String,
-    val label: String,
-    val homeUrl: String,
-    val loginHint: Boolean,
-)
+data class SiteShortcut(val id: String, val label: String, val homeUrl: String, val loginHint: Boolean)
 
 object SiteCatalog {
     /** Order matches `contracts/sites.json`; [SiteCatalogTest] keeps the two in sync. */

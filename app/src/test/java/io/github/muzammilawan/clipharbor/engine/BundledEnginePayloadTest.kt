@@ -1,14 +1,14 @@
 package io.github.muzammilawan.clipharbor.engine
 
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.zip.ZipFile
-import org.junit.Assert.*
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 /** Offline APK-input contracts. Does not execute Python/JavaScript or contact any site. */
 class BundledEnginePayloadTest {
@@ -58,8 +58,10 @@ class BundledEnginePayloadTest {
             assertTrue(header.contains("Name: astring\nVersion: 1.9.0\nLicense: MIT"))
             assertTrue("Full ISC notice must ship, not just an identifier", header.contains(ISC_NOTICE))
             assertTrue("Full MIT notice must ship, not just an identifier", header.contains(MIT_NOTICE))
-            assertTrue(text(zip, "yt_dlp_ejs/yt/solver/core.min.js").substringBefore("*/")
-                .contains("SPDX-License-Identifier: Unlicense"))
+            assertTrue(
+                text(zip, "yt_dlp_ejs/yt/solver/core.min.js").substringBefore("*/")
+                    .contains("SPDX-License-Identifier: Unlicense"),
+            )
         }
     }
 
@@ -70,8 +72,10 @@ class BundledEnginePayloadTest {
         })
         assertEquals(BundleInstallResult.INSTALLED, installer.install(destination, SHA256, SIZE) { asset.inputStream() })
         assertEquals(SHA256, hash("SHA-256", destination.readBytes()))
-        assertEquals(BundleInstallResult.ALREADY_INSTALLED,
-            installer.install(destination, SHA256, SIZE) { error("Matching pin must not reopen bundle") })
+        assertEquals(
+            BundleInstallResult.ALREADY_INSTALLED,
+            installer.install(destination, SHA256, SIZE) { error("Matching pin must not reopen bundle") },
+        )
         assertEquals(listOf(destination), destination.parentFile!!.listFiles()!!.toList())
     }
 

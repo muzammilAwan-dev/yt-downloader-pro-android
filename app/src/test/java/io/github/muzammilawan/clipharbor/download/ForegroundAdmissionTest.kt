@@ -11,8 +11,6 @@ import io.github.muzammilawan.clipharbor.feature.home.HomeController
 import io.github.muzammilawan.clipharbor.feature.home.HomePhase
 import io.github.muzammilawan.clipharbor.feature.home.PublishedMedia
 import io.github.muzammilawan.clipharbor.testing.FakeEngine
-import java.io.File
-import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -25,6 +23,8 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ForegroundAdmissionTest {
@@ -54,12 +54,17 @@ class ForegroundAdmissionTest {
                 snapshots += snapshot
                 it.copy(resolvedSnapshot = snapshot)
             }
-            override suspend fun download(request: DownloadRequest, onProgress: (ProgressEvent) -> Unit,
-                onLine: (String) -> Unit): Result<DownloadOutcome> {
+            override suspend fun download(
+                request: DownloadRequest,
+                onProgress: (ProgressEvent) -> Unit,
+                onLine: (String) -> Unit,
+            ): Result<DownloadOutcome> {
                 downloads++
                 events += "engine"
                 callback = onProgress
-                try { finish.await() } finally {
+                try {
+                    finish.await()
+                } finally {
                     cleanup?.let { gate -> withContext(NonCancellable) { withTimeout(5_000) { gate.await() } } }
                 }
                 request.outputDirectory.mkdirs()
@@ -76,9 +81,16 @@ class ForegroundAdmissionTest {
             val attached = sessions.attach()
             retains++
             object : ForegroundAdmission.Owner {
-                override fun timeout() { attached.value.onForegroundTimeout(task) {} }
-                override fun cancel() { attached.value.cancel() }
-                override fun close() { releases++; attached.close() }
+                override fun timeout() {
+                    attached.value.onForegroundTimeout(task) {}
+                }
+                override fun cancel() {
+                    attached.value.cancel()
+                }
+                override fun close() {
+                    releases++
+                    attached.close()
+                }
             }
         }, start = { task ->
             starts += task
@@ -94,9 +106,17 @@ class ForegroundAdmissionTest {
         val ui = sessions.attach()
         val home get() = ui.value
 
-        fun choose() { home.editUrl(url); home.resolve() }
-        fun flush() { while (true) (dispatches.poll() ?: break).invoke() }
-        fun close() { ui.close(); flush() }
+        fun choose() {
+            home.editUrl(url)
+            home.resolve()
+        }
+        fun flush() {
+            while (true) (dispatches.poll() ?: break).invoke()
+        }
+        fun close() {
+            ui.close()
+            flush()
+        }
         fun assertSnapshotClosed() {
             assertThrows(IllegalStateException::class.java) {
                 snapshots.first().withFile(url, "task-1", temporary.newFolder()) { error("must not run") }
@@ -113,17 +133,31 @@ class ForegroundAdmissionTest {
             events += "promote"
             if (reject) throw SecurityException("Cookie: promotion-secret")
         }
-        override fun progress(percent: Int) { notices += "progress:$percent" }
-        override fun publishing() { notices += "publishing" }
-        override fun cancelling() { notices += "cancelling" }
-        override fun stop() { if (stops == 0) { stops++; events += "stop" } }
+        override fun progress(percent: Int) {
+            notices += "progress:$percent"
+        }
+        override fun publishing() {
+            notices += "publishing"
+        }
+        override fun cancelling() {
+            notices += "cancelling"
+        }
+        override fun stop() {
+            if (stops == 0) {
+                stops++
+                events += "stop"
+            }
+        }
     }
 
     @Test fun successfulPromotionPrecedesEngineAndRetainsSessionAcrossUiReconnection() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
-        h.home.download(); runCurrent()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
+        h.home.download()
+        runCurrent()
         assertEquals(listOf("task-1"), h.starts)
         assertEquals(0, h.downloads)
         h.ui.close()
@@ -133,22 +167,30 @@ class ForegroundAdmissionTest {
         assertTrue(h.admission.serviceStarted("task-1", host))
         runCurrent()
         assertEquals(listOf("promote", "engine"), h.events)
-        h.finish.complete(Unit); advanceUntilIdle(); h.flush()
+        h.finish.complete(Unit)
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.DONE, reconnected.value.state.value.phase)
         assertEquals(1, h.publishes)
         assertEquals(1, h.retains)
         assertEquals(1, h.releases)
         assertEquals(1, host.stops)
         h.assertSnapshotClosed()
-        reconnected.close(); h.close(); advanceUntilIdle()
+        reconnected.close()
+        h.close()
+        advanceUntilIdle()
     }
 
     @Test fun startRejectionNeverRunsEngineAndClosesAdmissionAndReplay() = runTest {
         val h = Harness(this)
         h.rejectStart = true
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
-        h.home.download(); advanceUntilIdle(); h.flush()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
+        h.home.download()
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.FAILED, h.home.state.value.phase)
         assertEquals(0, h.downloads)
         assertEquals(0, h.publishes)
@@ -161,12 +203,16 @@ class ForegroundAdmissionTest {
 
     @Test fun promotionRejectionStopsPartialServiceAndNeverRunsEngine() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
-        h.home.download(); runCurrent()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
+        h.home.download()
+        runCurrent()
         val host = Host(h.events, reject = true)
         assertFalse(h.admission.serviceStarted("task-1", host))
-        advanceUntilIdle(); h.flush()
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.FAILED, h.home.state.value.phase)
         assertEquals(0, h.downloads)
         assertEquals(1, host.stops)
@@ -178,10 +224,14 @@ class ForegroundAdmissionTest {
 
     @Test fun cancellationBeforePromotionHandlesLateStartWithoutDownloadingOrLeakingOwner() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
-        h.home.cancel(); advanceUntilIdle(); h.flush()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.CANCELED, h.home.state.value.phase)
         val late = Host(h.events)
         assertFalse(h.admission.serviceStarted("task-1", late))
@@ -195,12 +245,16 @@ class ForegroundAdmissionTest {
 
     @Test fun cancellationAfterPromotionButBeforeAwaitResumesReleasesTheService() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
         assertTrue(h.admission.serviceStarted("task-1", host))
-        h.home.cancel(); advanceUntilIdle(); h.flush()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.CANCELED, h.home.state.value.phase)
         assertEquals(0, h.downloads)
         assertEquals(1, host.stops)
@@ -211,9 +265,13 @@ class ForegroundAdmissionTest {
 
     @Test fun admissionDeadlineFailsClosedAndLateServiceDoesNotReviveTask() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
-        h.home.download(); advanceUntilIdle(); h.flush()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
+        h.home.download()
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.FAILED, h.home.state.value.phase)
         assertEquals(0, h.downloads)
         assertEquals(1, h.releases)
@@ -226,13 +284,18 @@ class ForegroundAdmissionTest {
 
     @Test fun serviceLossCancelsTheActualDownloadJobNotTheCompletedAdmissionWait() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         assertEquals(1, h.downloads)
-        h.admission.serviceLost(host); advanceUntilIdle(); h.flush()
+        h.admission.serviceLost(host)
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.CANCELED, h.home.state.value.phase)
         assertEquals(0, h.publishes)
         assertEquals(1, h.releases)
@@ -242,19 +305,25 @@ class ForegroundAdmissionTest {
 
     @Test fun timeoutStopsImmediatelyButRetainsSessionUntilNativeCleanupEnds() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         h.cleanup = CompletableDeferred()
         h.admission.timedOut(host) { host.stop() }
         h.admission.serviceLost(host) // onDestroy after timeout must not overwrite the pause reason.
-        runCurrent(); h.flush()
+        runCurrent()
+        h.flush()
         assertEquals(1, host.stops)
         assertEquals(HomePhase.PAUSING, h.home.state.value.phase)
         assertEquals(0, h.releases)
-        h.cleanup!!.complete(Unit); advanceUntilIdle(); h.flush()
+        h.cleanup!!.complete(Unit)
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.PAUSED, h.home.state.value.phase)
         assertEquals(ErrorCode.FGS_TIMEOUT, h.home.state.value.pauseReason)
         assertEquals(1, h.releases)
@@ -265,16 +334,23 @@ class ForegroundAdmissionTest {
 
     @Test fun oldServiceCallbacksCannotCancelOrStopNewlyPromotedTask() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val old = Host(h.events)
-        h.admission.serviceStarted("task-1", old); runCurrent()
-        h.home.cancel(); advanceUntilIdle(); h.flush()
-        h.choose(); advanceUntilIdle()
+        h.admission.serviceStarted("task-1", old)
+        runCurrent()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val current = Host(h.events)
-        h.admission.serviceStarted("task-2", current); runCurrent()
+        h.admission.serviceStarted("task-2", current)
+        runCurrent()
         val stale = Host(h.events)
         assertFalse(h.admission.serviceStarted("task-1", stale))
         h.admission.serviceLost(old)
@@ -283,26 +359,38 @@ class ForegroundAdmissionTest {
         assertEquals(2, h.downloads)
         assertEquals(0, current.stops)
         assertEquals(0, stale.promotions)
-        h.home.cancel(); advanceUntilIdle(); h.flush(); h.close()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
+        h.close()
     }
 
     @Test fun progressFromWorkerThreadsIsBoundedCoalescedAndIgnoredAfterClose() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         Thread {
             for (percent in 0..100) h.callback!!(ProgressEvent(percent.toFloat(), 0, "Cookie: secret"))
             h.callback!!(ProgressEvent(19.9f, 0, "Cookie: secret"))
-        }.apply { start(); join() }
+        }.apply {
+            start()
+            join()
+        }
         assertTrue(host.notices.isEmpty())
         assertEquals(1, h.dispatches.size)
         h.flush()
         assertEquals(listOf("progress:19"), host.notices)
-        h.home.cancel(); advanceUntilIdle(); h.flush()
-        h.callback!!(ProgressEvent(88f, 0, "late")); h.flush()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
+        h.callback!!(ProgressEvent(88f, 0, "late"))
+        h.flush()
         assertEquals(listOf("progress:19"), host.notices)
         assertEquals(1, host.stops)
         h.close()
@@ -319,8 +407,10 @@ class ForegroundAdmissionTest {
 
     @Test fun failedAdmissionRetainsLastOwnerUntilHomeHasClosedTheReplay() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         h.ui.close()
         advanceUntilIdle()
@@ -334,13 +424,17 @@ class ForegroundAdmissionTest {
 
     @Test fun terminalPublicationDoesNotResurrectAClosedNotification() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         h.callback!!(ProgressEvent(7f, 0, "Cookie: private"))
-        h.finish.complete(Unit); advanceUntilIdle()
+        h.finish.complete(Unit)
+        advanceUntilIdle()
         // Home has closed the lease: queued updates cannot resurrect the terminal notification.
         h.flush()
         assertTrue(host.notices.isEmpty())
@@ -352,16 +446,23 @@ class ForegroundAdmissionTest {
     @Test fun savingNoticeReplacesProgressAndServiceLossCancelsPublicationWithoutClaimingSave() = runTest {
         val h = Harness(this)
         h.publication = CompletableDeferred()
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         h.callback!!(ProgressEvent(7f, 0, "Cookie: private"))
-        h.finish.complete(Unit); runCurrent(); h.flush()
+        h.finish.complete(Unit)
+        runCurrent()
+        h.flush()
         assertEquals(listOf("publishing"), host.notices)
         assertEquals(HomePhase.PUBLISHING, h.home.state.value.phase)
-        h.admission.serviceLost(host); advanceUntilIdle(); h.flush()
+        h.admission.serviceLost(host)
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.PAUSED, h.home.state.value.phase)
         assertTrue(h.home.state.value.publicationReviewRequired)
         assertTrue(h.home.state.value.status.contains("Check Downloads"))
@@ -373,8 +474,10 @@ class ForegroundAdmissionTest {
 
     @Test fun duplicateDeliveredStartDoesNotReplaceThePromotedHost() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
         assertTrue(h.admission.serviceStarted("task-1", host))
@@ -387,16 +490,23 @@ class ForegroundAdmissionTest {
         assertEquals(1, duplicate.stops)
         h.admission.serviceLost(duplicate)
         assertEquals(HomePhase.DOWNLOADING, h.home.state.value.phase)
-        h.home.cancel(); advanceUntilIdle(); h.flush(); h.close()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
+        h.close()
     }
 
     @Test fun oldQueuedReleaseCannotStopPendingNewAdmission() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
-        h.home.cancel(); runCurrent() // Do not flush the old pending-start release yet.
-        h.choose(); runCurrent()
+        h.home.cancel()
+        runCurrent() // Do not flush the old pending-start release yet.
+        h.choose()
+        runCurrent()
         h.home.download()
         h.flush()
         assertEquals(listOf("task-1", "task-2"), h.starts)
@@ -405,20 +515,27 @@ class ForegroundAdmissionTest {
         assertTrue(h.admission.serviceStarted("task-2", host))
         runCurrent()
         assertEquals(1, h.downloads)
-        h.home.cancel(); advanceUntilIdle(); h.flush(); h.close()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
+        h.close()
     }
 
     @Test fun timeoutNativeCancelFailureStillCancelsActualJobAndPreservesPauseReason() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         h.rejectNativeCancel = true
         assertThrows(IllegalStateException::class.java) { h.admission.timedOut(host, host::stop) }
         h.admission.serviceLost(host)
-        advanceUntilIdle(); h.flush()
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.PAUSED, h.home.state.value.phase)
         assertEquals(ErrorCode.FGS_TIMEOUT, h.home.state.value.pauseReason)
         assertEquals(1, host.stops)
@@ -432,18 +549,26 @@ class ForegroundAdmissionTest {
         val host = Host(mutableListOf())
         var releases = 0
         lateinit var admission: ForegroundAdmission
-        admission = ForegroundAdmission(retain = {
-            object : ForegroundAdmission.Owner {
-                override fun timeout() {}
-                override fun cancel() {}
-                override fun close() { releases++ }
-            }
-        }, start = { admission.serviceStarted(it, host) }, stopPending = { error("promoted") },
-            dispatch = { queue.add(it) })
+        admission = ForegroundAdmission(
+            retain = {
+                object : ForegroundAdmission.Owner {
+                    override fun timeout() {}
+                    override fun cancel() {}
+                    override fun close() {
+                        releases++
+                    }
+                }
+            },
+            start = { admission.serviceStarted(it, host) },
+            stopPending = { error("promoted") },
+            dispatch = { queue.add(it) },
+        )
         val lease = admission.acquire("task-1")
-        lease.progress(-1); lease.progress(101)
+        lease.progress(-1)
+        lease.progress(101)
         assertTrue(queue.isEmpty())
-        lease.progress(12); lease.progress(100)
+        lease.progress(12)
+        lease.progress(100)
         checkNotNull(queue.poll()).invoke()
         assertEquals(listOf("progress:100"), host.notices)
         lease.publishing()
@@ -452,7 +577,10 @@ class ForegroundAdmissionTest {
         assertEquals(listOf("progress:100", "publishing"), host.notices)
         lease.progress(100) // Nor restore the notification's Cancel action after saving renders.
         assertTrue(queue.isEmpty())
-        lease.close(); lease.close(); lease.progress(15); lease.publishing()
+        lease.close()
+        lease.close()
+        lease.progress(15)
+        lease.publishing()
         assertEquals(1, queue.size)
         checkNotNull(queue.poll()).invoke()
         assertEquals(1, releases)
@@ -461,11 +589,15 @@ class ForegroundAdmissionTest {
 
     @Test fun staleDeliveredStartDuringNewAdmissionIsPromotedThenStoppedWithoutAdmittingOldWork() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
-        h.home.cancel(); runCurrent()
-        h.choose(); runCurrent()
+        h.home.cancel()
+        runCurrent()
+        h.choose()
+        runCurrent()
         h.home.download()
         val stale = Host(h.events)
         assertFalse(h.admission.serviceStarted("task-1", stale))
@@ -477,28 +609,37 @@ class ForegroundAdmissionTest {
         assertTrue(h.admission.serviceStarted("task-2", current))
         runCurrent()
         assertEquals(1, h.downloads)
-        h.home.cancel(); advanceUntilIdle(); h.flush(); h.close()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
+        h.close()
     }
 
     @Test fun notificationCancelRetainsSessionThroughCleanupWithoutTheActivity() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         h.ui.close()
         h.cleanup = CompletableDeferred()
         h.callback!!(ProgressEvent(10f, 0, "Cookie: private"))
         assertTrue(h.admission.cancel("task-1"))
         assertFalse(h.admission.cancel("task-1"))
         h.callback!!(ProgressEvent(99f, 0, "late progress"))
-        runCurrent(); h.flush()
+        runCurrent()
+        h.flush()
         assertEquals(listOf("cancelling"), host.notices)
         assertEquals(listOf("task-1"), h.fake.cancelledProcessIds)
         assertEquals(0, h.releases)
         assertEquals(0, host.stops)
-        h.cleanup!!.complete(Unit); advanceUntilIdle(); h.flush()
+        h.cleanup!!.complete(Unit)
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.CANCELED, h.home.state.value.phase)
         assertEquals(0, h.publishes)
         assertEquals(1, h.releases)
@@ -510,16 +651,22 @@ class ForegroundAdmissionTest {
     @Test fun notificationCancelCannotInterruptSavingEvenBeforeItsNoticeHasBeenDispatched() = runTest {
         val h = Harness(this)
         h.publication = CompletableDeferred()
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
-        h.finish.complete(Unit); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
+        h.finish.complete(Unit)
+        runCurrent()
         assertEquals(HomePhase.PUBLISHING, h.home.state.value.phase)
         assertFalse(h.admission.cancel("task-1"))
         assertTrue(h.fake.cancelledProcessIds.isEmpty())
-        h.publication!!.complete(Unit); advanceUntilIdle(); h.flush()
+        h.publication!!.complete(Unit)
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.DONE, h.home.state.value.phase)
         assertEquals(1, h.publishes)
         h.close()
@@ -528,35 +675,49 @@ class ForegroundAdmissionTest {
     @Test fun staleNotificationCancelCannotAffectANewerTask() = runTest {
         val h = Harness(this)
         assertFalse(h.admission.cancel("task-1"))
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val old = Host(h.events)
-        h.admission.serviceStarted("task-1", old); runCurrent()
-        h.home.cancel(); advanceUntilIdle(); h.flush()
-        h.choose(); advanceUntilIdle()
+        h.admission.serviceStarted("task-1", old)
+        runCurrent()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val current = Host(h.events)
-        h.admission.serviceStarted("task-2", current); runCurrent()
+        h.admission.serviceStarted("task-2", current)
+        runCurrent()
         assertFalse(h.admission.cancel("task-1"))
         assertFalse(h.admission.cancel(null))
         assertFalse(h.admission.cancel(url))
         assertEquals(HomePhase.DOWNLOADING, h.home.state.value.phase)
         assertEquals(0, current.stops)
         assertEquals(listOf("task-1"), h.fake.cancelledProcessIds)
-        h.home.cancel(); advanceUntilIdle(); h.flush(); h.close()
+        h.home.cancel()
+        advanceUntilIdle()
+        h.flush()
+        h.close()
     }
 
     @Test fun notificationCancelNativeFailureStillInterruptsTheActualJobAndClosesReplay() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         h.rejectNativeCancel = true
         assertThrows(IllegalStateException::class.java) { h.admission.cancel("task-1") }
-        advanceUntilIdle(); h.flush()
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.CANCELED, h.home.state.value.phase)
         assertEquals(1, h.releases)
         assertEquals(0, h.publishes)
@@ -566,35 +727,45 @@ class ForegroundAdmissionTest {
 
     @Test fun notificationCancelAfterTimeoutCannotOverwriteThePauseReason() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         h.cleanup = CompletableDeferred()
         h.admission.timedOut(host, host::stop)
         assertFalse(h.admission.cancel("task-1"))
         runCurrent()
         assertEquals(HomePhase.PAUSING, h.home.state.value.phase)
-        h.cleanup!!.complete(Unit); advanceUntilIdle(); h.flush()
+        h.cleanup!!.complete(Unit)
+        advanceUntilIdle()
+        h.flush()
         assertEquals(ErrorCode.FGS_TIMEOUT, h.home.state.value.pauseReason)
         h.close()
     }
 
     @Test fun timeoutDuringUserCancelCleanupStopsServiceWithoutTurningCancelIntoAPause() = runTest {
         val h = Harness(this)
-        h.home.initialize(); advanceUntilIdle()
-        h.choose(); advanceUntilIdle()
+        h.home.initialize()
+        advanceUntilIdle()
+        h.choose()
+        advanceUntilIdle()
         h.home.download()
         val host = Host(h.events)
-        h.admission.serviceStarted("task-1", host); runCurrent()
+        h.admission.serviceStarted("task-1", host)
+        runCurrent()
         h.cleanup = CompletableDeferred()
         assertTrue(h.admission.cancel("task-1"))
         runCurrent()
         h.admission.timedOut(host, host::stop)
         assertNull(h.home.state.value.pauseReason)
         assertEquals(0, h.releases)
-        h.cleanup!!.complete(Unit); advanceUntilIdle(); h.flush()
+        h.cleanup!!.complete(Unit)
+        advanceUntilIdle()
+        h.flush()
         assertEquals(HomePhase.CANCELED, h.home.state.value.phase)
         assertNull(h.home.state.value.pauseReason)
         assertEquals(listOf("task-1"), h.fake.cancelledProcessIds)

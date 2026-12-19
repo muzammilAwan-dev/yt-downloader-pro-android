@@ -1,12 +1,12 @@
 package io.github.muzammilawan.clipharbor.log
 
-import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.nio.file.Files
 
 class RotatingLogTest {
     private lateinit var dir: java.io.File

@@ -37,7 +37,9 @@ object FragmentPolicy {
     fun label(setting: Int): String = if (sanitize(setting) == AUTO) "Auto" else sanitize(setting).toString()
 
     /** Honest one-line explanation, kept next to the control so the default is never a mystery. */
-    fun explanation(setting: Int): String = if (sanitize(setting) == AUTO)
+    fun explanation(setting: Int): String = if (sanitize(setting) == AUTO) {
         "Auto uses $DEFAULT parallel connections, and drops to 1 in battery saver or at $LOW_BATTERY% or less."
-    else "Fixed: ${sanitize(setting)} parallel connection${if (sanitize(setting) == 1) "" else "s"}."
+    } else {
+        "Fixed: ${sanitize(setting)} parallel connection${if (sanitize(setting) == 1) "" else "s"}."
+    }
 }

@@ -31,7 +31,10 @@ class TaskRepositoryTest {
         repository.transition("one", TaskPhase.PUBLISHING)
         repository.transition("one", TaskPhase.DONE, savedUri = "content://test/1")
         assertEquals(TaskPhase.DONE, store.rows.value.single().phase)
-        try { repository.transition("one", TaskPhase.DOWNLOADING); fail("terminal restarted") } catch (_: IllegalStateException) {}
+        try {
+            repository.transition("one", TaskPhase.DOWNLOADING)
+            fail("terminal restarted")
+        } catch (_: IllegalStateException) {}
     }
 
     @Test fun newProcessRecoveryPausesInterruptedTasksNeverDownloadsOrMarksPublicationDone() = runTest {
@@ -60,7 +63,10 @@ class TaskRepositoryTest {
 
     @Test fun queueIsBoundedAndTitlesDoNotRetainSecretHeaders() = runTest {
         repeat(TaskRepository.MAX_RECORDS) { store.insert(TaskRecord("row$it", "https://example.invalid/a")) }
-        try { repository.stage("overflow", "https://example.invalid/a"); fail("unbounded") } catch (_: IllegalStateException) {}
+        try {
+            repository.stage("overflow", "https://example.invalid/a")
+            fail("unbounded")
+        } catch (_: IllegalStateException) {}
         repository.transition("row0", TaskPhase.RESOLVING)
         repository.transition("row0", TaskPhase.CHOOSING, title = "Cookie: sensitive=value")
         assertFalse(store.rows.value.first().title!!.contains("sensitive=value"))

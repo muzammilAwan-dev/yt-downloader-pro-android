@@ -12,18 +12,15 @@ import org.junit.Test
 
 class SelfTestRunnerTest {
     private class FakeStorage(var ok: Boolean = true, var free: Long = 4096) : StorageProbe {
-        override suspend fun appPrivateRoundTrip(): ProbeResult =
-            ProbeResult(ok, if (ok) "wrote/read/deleted 24 bytes" else "write failed")
+        override suspend fun appPrivateRoundTrip(): ProbeResult = ProbeResult(ok, if (ok) "wrote/read/deleted 24 bytes" else "write failed")
 
-        override suspend fun mediaStoreInsert(): ProbeResult =
-            ProbeResult(ok, if (ok) "uri=content://media/external/downloads/1" else "insert failed")
+        override suspend fun mediaStoreInsert(): ProbeResult = ProbeResult(ok, if (ok) "uri=content://media/external/downloads/1" else "insert failed")
 
         override fun freeSpaceMb(): Long = free
     }
 
     private class FakeNetwork(var ok: Boolean = true) : NetworkProbe {
-        override suspend fun dnsAndTls(host: String): ProbeResult =
-            ProbeResult(ok, if (ok) "dns+tls ok host=$host" else "handshake failed")
+        override suspend fun dnsAndTls(host: String): ProbeResult = ProbeResult(ok, if (ok) "dns+tls ok host=$host" else "handshake failed")
     }
 
     @Test

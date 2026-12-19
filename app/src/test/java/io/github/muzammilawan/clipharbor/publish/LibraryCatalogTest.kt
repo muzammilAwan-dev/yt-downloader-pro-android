@@ -5,8 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryCatalogTest {
-    private fun item(name: String, mime: String, addedAt: Long, bytes: Long = 10) =
-        LibraryItem("content://media/$name", name, mime, bytes, addedAt, "Download/YTDLP")
+    private fun item(name: String, mime: String, addedAt: Long, bytes: Long = 10) = LibraryItem("content://media/$name", name, mime, bytes, addedAt, "Download/YTDLP")
 
     @Test fun classifiesByMimeTypeOnly() {
         assertEquals(LibraryKind.VIDEO, LibraryCatalog.kindOf("video/mp4"))
@@ -21,12 +20,18 @@ class LibraryCatalogTest {
             item("Holiday Song.opus", "audio/opus", 30),
             item("notes.mp4", "video/mp4", 20),
         )
-        assertEquals(listOf("Holiday Song.opus", "holiday.mp4"),
-            LibraryCatalog.visible(items, "holiday", null).map { it.name })
-        assertEquals(listOf("notes.mp4", "holiday.mp4"),
-            LibraryCatalog.visible(items, "", LibraryKind.VIDEO).map { it.name })
-        assertEquals(listOf("Holiday Song.opus"),
-            LibraryCatalog.visible(items, "song", LibraryKind.AUDIO).map { it.name })
+        assertEquals(
+            listOf("Holiday Song.opus", "holiday.mp4"),
+            LibraryCatalog.visible(items, "holiday", null).map { it.name },
+        )
+        assertEquals(
+            listOf("notes.mp4", "holiday.mp4"),
+            LibraryCatalog.visible(items, "", LibraryKind.VIDEO).map { it.name },
+        )
+        assertEquals(
+            listOf("Holiday Song.opus"),
+            LibraryCatalog.visible(items, "song", LibraryKind.AUDIO).map { it.name },
+        )
     }
 
     @Test fun blankQueryAndNullKindShowEverything() {

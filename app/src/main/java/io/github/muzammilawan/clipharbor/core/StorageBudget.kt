@@ -5,8 +5,11 @@ import java.util.Locale
 data class StorageSpace(val privateBytes: Long, val destinationBytes: Long)
 data class StorageReport(val allowed: Boolean, val availableBytes: Long, val requiredBytes: Long, val estimatedBytes: Long?) {
     val summary: String get() = "Free: ${mb(availableBytes)} MB · safety budget: ${mb(requiredBytes)} MB. " +
-        if (estimatedBytes == null) "Media size unknown; this check cannot guarantee enough space."
-        else "Reported sizes are estimates, not guaranteed final sizes."
+        if (estimatedBytes == null) {
+            "Media size unknown; this check cannot guarantee enough space."
+        } else {
+            "Reported sizes are estimates, not guaranteed final sizes."
+        }
     private fun mb(bytes: Long) = String.format(Locale.ROOT, "%.1f", bytes.coerceAtLeast(0) / 1_048_576.0)
 }
 

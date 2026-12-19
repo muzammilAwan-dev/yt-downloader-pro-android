@@ -18,8 +18,14 @@ class AudioFormatsTest {
     }
 
     @Test fun unknownCodecsContainersUnsafeAndAmbiguousIdsFailClosed() {
-        val bad = listOf(aac.copy(vcodec = null), aac.copy(acodec = null), aac.copy(acodec = "none"),
-            aac.copy(ext = "exe"), aac.copy(formatId = "140']+b"), aac.copy(formatId = "x".repeat(129)))
+        val bad = listOf(
+            aac.copy(vcodec = null),
+            aac.copy(acodec = null),
+            aac.copy(acodec = "none"),
+            aac.copy(ext = "exe"),
+            aac.copy(formatId = "140']+b"),
+            aac.copy(formatId = "x".repeat(129)),
+        )
         bad.forEach { assertTrue(AudioFormats.choices(listOf(it)).isEmpty()) }
         assertTrue(AudioFormats.choices(listOf(aac, aac.copy(vcodec = "avc1"))).isEmpty())
         assertTrue(AudioFormats.choices((0..512).map { aac.copy(formatId = "a$it") }).isEmpty())
@@ -38,8 +44,15 @@ class AudioFormatsTest {
     }
 
     @Test fun audioContainersHaveAudioMimeTypesIncludingWebm() {
-        val expected = mapOf("m4a" to "audio/mp4", "webm" to "audio/webm", "mp3" to "audio/mpeg",
-            "opus" to "audio/ogg", "ogg" to "audio/ogg", "flac" to "audio/flac", "wav" to "audio/wav")
+        val expected = mapOf(
+            "m4a" to "audio/mp4",
+            "webm" to "audio/webm",
+            "mp3" to "audio/mpeg",
+            "opus" to "audio/ogg",
+            "ogg" to "audio/ogg",
+            "flac" to "audio/flac",
+            "wav" to "audio/wav",
+        )
         expected.forEach { (ext, mime) ->
             val plan = AudioFormats.plan(listOf(aac.copy(ext = ext)), "140")!!
             assertEquals(mime, plan.mimeType)

@@ -13,12 +13,7 @@ import java.util.Locale
 
 /** Collects the device/app facts that go into every diagnostic report (docs/12 §4). */
 object ReportContextFactory {
-    fun build(
-        context: Context,
-        engineInfo: EngineInfo,
-        verbose: Boolean,
-        freeSpaceMb: Long?,
-    ): ReportContext = ReportContext(
+    fun build(context: Context, engineInfo: EngineInfo, verbose: Boolean, freeSpaceMb: Long?): ReportContext = ReportContext(
         appName = AppInfo.DISPLAY_NAME,
         versionName = BuildConfig.VERSION_NAME,
         versionCode = BuildConfig.VERSION_CODE.toString(),

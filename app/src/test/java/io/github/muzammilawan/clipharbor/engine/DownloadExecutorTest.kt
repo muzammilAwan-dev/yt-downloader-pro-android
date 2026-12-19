@@ -3,18 +3,13 @@ package io.github.muzammilawan.clipharbor.engine
 import io.github.muzammilawan.clipharbor.core.DownloadEvidence
 import io.github.muzammilawan.clipharbor.core.DownloadRequest
 import io.github.muzammilawan.clipharbor.core.ErrorCode
-import io.github.muzammilawan.clipharbor.core.ResolvedSnapshot
+import io.github.muzammilawan.clipharbor.core.ExactVideoFormats
 import io.github.muzammilawan.clipharbor.core.FormatInfo
+import io.github.muzammilawan.clipharbor.core.FormatPlanner
+import io.github.muzammilawan.clipharbor.core.ResolvedSnapshot
 import io.github.muzammilawan.clipharbor.core.VideoQualities
 import io.github.muzammilawan.clipharbor.core.VideoQuality
-import io.github.muzammilawan.clipharbor.core.FormatPlanner
-import io.github.muzammilawan.clipharbor.core.ExactVideoFormats
 import io.github.muzammilawan.clipharbor.testing.FakeEngine
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -22,6 +17,11 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 class DownloadExecutorTest {
     @get:Rule
@@ -38,11 +38,12 @@ class DownloadExecutorTest {
             internalIds += internalId
             return action(command, internalId, callback)
         }
-        override fun destroy(internalId: String) { destroyed += internalId }
+        override fun destroy(internalId: String) {
+            destroyed += internalId
+        }
     }
 
-    private fun request(directory: File, snapshot: ResolvedSnapshot? = null, task: String = "task") =
-        DownloadRequest(url, outputDirectory = directory, processId = task, resolvedSnapshot = snapshot)
+    private fun request(directory: File, snapshot: ResolvedSnapshot? = null, task: String = "task") = DownloadRequest(url, outputDirectory = directory, processId = task, resolvedSnapshot = snapshot)
 
     private fun success(directory: File): EngineResponse {
         val file = File(directory, "fixture.mp4").apply { writeText("synthetic media") }
@@ -93,10 +94,12 @@ class DownloadExecutorTest {
     @Test fun standardPlanUsesCappedIdsQualityFilenameAndBothDimensions() = runBlocking {
         val directory = temporary.newFolder()
         val plan = VideoQualities.plan(listOf(FormatInfo("portrait", "mp4", "avc1", "mp4a", 1080, 1920)), VideoQuality.P1080)!!
-        val runner = Runner().apply { action = { _, _, _ ->
-            val file = File(directory, "synthetic_up-to-1080p.mp4").apply { writeText("fixture") }
-            EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}portrait\t1080\t1920\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")
-        } }
+        val runner = Runner().apply {
+            action = { _, _, _ ->
+                val file = File(directory, "synthetic_up-to-1080p.mp4").apply { writeText("fixture") }
+                EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}portrait\t1080\t1920\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")
+            }
+        }
         val outcome = DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder())
             .download(request(directory).copy(qualityPlan = plan), {}, {}).getOrThrow()
         val options = runner.commands.single().options
@@ -113,17 +116,21 @@ class DownloadExecutorTest {
         val directory = temporary.newFolder()
         val plan = VideoQualities.plan(listOf(FormatInfo("v", "mp4", "avc1", "mp4a", 1280, 720)), VideoQuality.P720)!!
         for (selection in listOf("v\t1920\t1080", "unlisted\t1280\t720", "v\tNA\t720")) {
-            val runner = Runner().apply { action = { _, _, _ ->
-                val file = File(directory, "synthetic.mp4").apply { writeText("fixture") }
-                EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}$selection\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")
-            } }
+            val runner = Runner().apply {
+                action = { _, _, _ ->
+                    val file = File(directory, "synthetic.mp4").apply { writeText("fixture") }
+                    EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}$selection\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")
+                }
+            }
             val result = DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder())
                 .download(request(directory).copy(maxHeight = 720, qualityPlan = plan), {}, {})
             assertEquals(ErrorCode.POST_PROCESS_FAILED, (result.exceptionOrNull() as EngineFailure).error.code)
         }
         val runner = Runner()
-        assertTrue(DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder())
-            .download(request(directory).copy(qualityPlan = plan), {}, {}).isFailure)
+        assertTrue(
+            DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder())
+                .download(request(directory).copy(qualityPlan = plan), {}, {}).isFailure,
+        )
         assertTrue(runner.commands.isEmpty())
     }
 
@@ -137,14 +144,21 @@ class DownloadExecutorTest {
     }
 
     @Test fun exactVideoRunnerUsesOnlyTypedSourceAndRejectsWrongIdDimensionsOrAudio() = runBlocking {
-        val plan = ExactVideoFormats.plan(listOf(FormatInfo("v", "mp4", "avc1", "none", 1920, 1080),
-            FormatInfo("a", "m4a", "none", "mp4a")), "v")!!
+        val plan = ExactVideoFormats.plan(
+            listOf(
+                FormatInfo("v", "mp4", "avc1", "none", 1920, 1080),
+                FormatInfo("a", "m4a", "none", "mp4a"),
+            ),
+            "v",
+        )!!
         for (selected in listOf("v+a\t1920\t1080", "wrong+a\t1920\t1080", "v+a\t1280\t720", "v\t1920\t1080", "v+other\t1920\t1080")) {
             val directory = temporary.newFolder()
-            val runner = Runner().apply { action = { _, _, _ ->
-                val file = File(directory, "exact.mkv").apply { writeText("fixture") }
-                EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}$selected\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")
-            } }
+            val runner = Runner().apply {
+                action = { _, _, _ ->
+                    val file = File(directory, "exact.mkv").apply { writeText("fixture") }
+                    EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}$selected\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")
+                }
+            }
             val result = DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder())
                 .download(request(directory).copy(exactVideoPlan = plan), {}, {})
             assertEquals(selected.startsWith("v+a\t1920"), result.isSuccess)
@@ -177,7 +191,12 @@ class DownloadExecutorTest {
     fun nonzeroExitCannotPublishEvenWithFinalMarker() = runBlocking {
         val directory = temporary.newFolder()
         val inputs = temporary.newFolder()
-        val runner = Runner().apply { action = { _, _, _ -> val good = success(directory); EngineResponse(7, good.out, "ERROR: Conversion failed!") } }
+        val runner = Runner().apply {
+            action = { _, _, _ ->
+                val good = success(directory)
+                EngineResponse(7, good.out, "ERROR: Conversion failed!")
+            }
+        }
         val snapshot = ResolvedSnapshot(url, "task", "{}")
         val result = DownloadExecutor(runner, EngineExecution(runner::destroy), inputs).download(request(directory, snapshot), {}, {})
         assertTrue(result.isFailure)
@@ -284,7 +303,9 @@ class DownloadExecutorTest {
         val runner = Runner().apply {
             action = { _, _, _ ->
                 started.countDown()
-                try { CountDownLatch(1).await() } catch (_: InterruptedException) { /* synthetic uncooperative runner */ }
+                try {
+                    CountDownLatch(1).await()
+                } catch (_: InterruptedException) { /* synthetic uncooperative runner */ }
                 success(directory)
             }
         }

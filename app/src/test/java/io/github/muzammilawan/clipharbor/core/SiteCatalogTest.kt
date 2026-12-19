@@ -1,14 +1,13 @@
 package io.github.muzammilawan.clipharbor.core
 
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Keeps the in-app shortcut list honest against the checked-in site contract. */
 class SiteCatalogTest {
-    private fun contractsFile(): File =
-        sequenceOf(File("contracts/sites.json"), File("../contracts/sites.json")).first { it.isFile }
+    private fun contractsFile(): File = sequenceOf(File("contracts/sites.json"), File("../contracts/sites.json")).first { it.isFile }
 
     @Test
     fun shortcutIdsMatchTheSiteContractExactlyOnce() {

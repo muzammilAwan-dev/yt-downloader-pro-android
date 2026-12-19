@@ -48,8 +48,10 @@ fun DownloadsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Downloads", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-        Text("Active work first, then queued and failed links. Queued links survive restarts; interrupted attempts stay paused until review.",
-            style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "Active work first, then queued and failed links. Queued links survive restarts; interrupted attempts stay paused until review.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
         Card(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -59,8 +61,11 @@ fun DownloadsScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Wi-Fi only", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        if (wifiOnly) "Downloads wait for an unmetered connection. Resolving a link stays allowed."
-                        else "Downloads may use mobile data. A metered Wi-Fi hotspot also counts as metered.",
+                        if (wifiOnly) {
+                            "Downloads wait for an unmetered connection. Resolving a link stays allowed."
+                        } else {
+                            "Downloads may use mobile data. A metered Wi-Fi hotspot also counts as metered."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -70,30 +75,36 @@ fun DownloadsScreen(
         FragmentsCard(fragments, enabled, onFragmentsChange)
         TaskQueue(tasks, enabled, progress, onReview, onRemove, onOpen)
         QueueActions(tasks, enabled, onCancelQueued, onClearFinished)
-        Text("Cancel works while downloading, not while saving. Forgetting a record never deletes a saved file.",
-            style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
+        Text(
+            "Cancel works while downloading, not while saving. Forgetting a record never deletes a saved file.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
 /** Batch actions (Phase 2B). Both are limited to records no process is working on. */
 @Composable
-private fun QueueActions(tasks: List<TaskRecord>, enabled: Boolean,
-    onCancelQueued: () -> Unit, onClearFinished: () -> Unit) {
+private fun QueueActions(tasks: List<TaskRecord>, enabled: Boolean, onCancelQueued: () -> Unit, onClearFinished: () -> Unit) {
     val waiting = QueuePresentation.queuedCount(tasks)
     val finished = QueuePresentation.finishedCount(tasks)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Queue actions", style = MaterialTheme.typography.titleSmall)
-            Text("$waiting waiting · $finished finished. A running attempt keeps its own Cancel button.",
-                style = MaterialTheme.typography.bodySmall)
+            Text(
+                "$waiting waiting · $finished finished. A running attempt keeps its own Cancel button.",
+                style = MaterialTheme.typography.bodySmall,
+            )
             OutlinedButton(onClick = onCancelQueued, enabled = enabled && waiting > 0, modifier = Modifier.fillMaxWidth()) {
                 Text("Cancel waiting links ($waiting)")
             }
             OutlinedButton(onClick = onClearFinished, enabled = enabled && finished > 0, modifier = Modifier.fillMaxWidth()) {
                 Text("Clear finished records ($finished)")
             }
-            Text("Clearing only forgets queue rows. Saved files stay in Downloads, and paused records are kept for review.",
-                style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Clearing only forgets queue rows. Saved files stay in Downloads, and paused records are kept for review.",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -115,8 +126,10 @@ private fun FragmentsCard(fragments: Int, enabled: Boolean, onFragmentsChange: (
                     )
                 }
             }
-            Text("More connections can be faster on Wi-Fi and slower on mobile data; no device measurement has favored more yet.",
-                style = MaterialTheme.typography.bodySmall)
+            Text(
+                "More connections can be faster on Wi-Fi and slower on mobile data; no device measurement has favored more yet.",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

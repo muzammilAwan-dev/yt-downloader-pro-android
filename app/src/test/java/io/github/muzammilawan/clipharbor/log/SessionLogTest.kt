@@ -1,8 +1,5 @@
 package io.github.muzammilawan.clipharbor.log
 
-import java.io.File
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import io.github.muzammilawan.clipharbor.core.DownloadOutcome
 import io.github.muzammilawan.clipharbor.core.DownloadRequest
 import io.github.muzammilawan.clipharbor.core.Engine
@@ -18,6 +15,9 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SessionLogTest {
@@ -30,7 +30,10 @@ class SessionLogTest {
         val rotating = RotatingLog(File(dir, "rolling"), maxBytesPerFile = 100, maxFiles = 1, clock = { 0L })
         assertTrue(session.start(header))
         val lines = listOf("event=app_start") + (0..100).map { "event=action index=$it " + "x".repeat(50) } + "event=share_log"
-        lines.forEach { session.append(it); rotating.append(it) }
+        lines.forEach {
+            session.append(it)
+            rotating.append(it)
+        }
         val exported = session.export(session.capture()).readText()
         assertTrue(exported.startsWith(header))
         var previous = -1
@@ -40,7 +43,8 @@ class SessionLogTest {
             previous = position
         }
         assertFalse(rotating.files().single().readText().contains("event=app_start"))
-        session.close(); rotating.close()
+        session.close()
+        rotating.close()
     }
 
     @Test fun shareTapCutoffIsFrozenBeforeAsynchronousCopyAndLaterWritesDoNotChangeIt() {
@@ -83,9 +87,12 @@ class SessionLogTest {
     @Test fun processRestartStartsANewTimelineWithoutPreviousProcessEvents() {
         val dir = temporary.newFolder()
         val first = SessionLog(dir)
-        first.start(header); first.append("event=previous_process"); first.close()
+        first.start(header)
+        first.append("event=previous_process")
+        first.close()
         val next = SessionLog(dir)
-        next.start(header); next.append("event=app_start")
+        next.start(header)
+        next.append("event=app_start")
         val text = next.export(next.capture()).readText()
         assertTrue(text.contains("session_scope=since_app_start"))
         assertTrue(text.contains("event=app_start"))
@@ -95,9 +102,11 @@ class SessionLogTest {
 
     @Test fun explicitClearResetsCoverageAndRejectsAPreClearCutoff() {
         val session = SessionLog(temporary.newFolder())
-        session.start(header); session.append("event=before_clear")
+        session.start(header)
+        session.append("event=before_clear")
         val stale = session.capture()
-        session.clear(); session.append("event=logs_cleared")
+        session.clear()
+        session.append("event=logs_cleared")
         assertThrows(IllegalStateException::class.java) { session.export(stale) }
         val text = session.export(session.capture()).readText()
         assertTrue(text.startsWith(header))
@@ -119,7 +128,8 @@ class SessionLogTest {
     @Test fun failedPrefixCopyDeletesItsPartialExportInsteadOfReturningItForSharing() {
         val dir = temporary.newFolder()
         val session = SessionLog(dir)
-        session.start(header); session.append("event=app_start")
+        session.start(header)
+        session.append("event=app_start")
         val cutoff = session.capture()
         session.close()
         File(dir, "active.txt").writeText("short") // Simulate an unreadable/incomplete captured prefix.
@@ -132,19 +142,25 @@ class SessionLogTest {
         session.start(header)
         val executor = Executors.newFixedThreadPool(4)
         try {
-            val writes = (0..3).map { worker -> executor.submit {
-                repeat(100) { session.append("event=worker_${worker}_$it") }
-            } }
+            val writes = (0..3).map { worker ->
+                executor.submit {
+                    repeat(100) { session.append("event=worker_${worker}_$it") }
+                }
+            }
             writes.forEach { it.get(10, TimeUnit.SECONDS) }
             val text = session.export(session.capture()).readLines()
             assertEquals(400, text.count { it.startsWith("event=worker_") })
             assertEquals(400, text.filter { it.startsWith("event=worker_") }.toSet().size)
-        } finally { executor.shutdownNow(); session.close() }
+        } finally {
+            executor.shutdownNow()
+            session.close()
+        }
     }
 
     @Test fun fullSessionIsNotSilentlyLimitedToTheTwoMbRollingChunk() {
         val session = SessionLog(temporary.newFolder())
-        session.start(header); session.append("event=app_start")
+        session.start(header)
+        session.append("event=app_start")
         repeat(220) { session.append("event=engine index=$it " + "x".repeat(10_000)) }
         session.append("event=share_log")
         val file = session.export(session.capture())
@@ -162,7 +178,10 @@ class SessionLogTest {
         val dir = temporary.newFolder()
         val session = SessionLog(dir, clock = { 0L })
         session.start(header)
-        val exports = (0..6).map { session.append("event=action_$it"); session.export(session.capture()) }
+        val exports = (0..6).map {
+            session.append("event=action_$it")
+            session.export(session.capture())
+        }
         assertEquals(5, exports.count { it.exists() })
         assertTrue(exports.last().exists())
         session.append("event=still_recording")
@@ -187,14 +206,25 @@ class SessionLogTest {
     @Test fun fakeEngineTimelineIncludesResolveDiagnosticsTimingsProgressAndPublicationWithSecretsRedacted() = runTest {
         var now = 0L
         val session = SessionLog(temporary.newFolder(), clock = { now })
-        session.start(header); session.append("event=app_start")
-        val fake = FakeEngine(resolveResult = Result.success(FakeEngine.SAMPLE_RESOLVE.copy(debugTail = listOf(
-            "[debug] Cookie: RESOLVE_SECRET", "[debug] resolved_probe",
-        ))))
+        session.start(header)
+        session.append("event=app_start")
+        val fake = FakeEngine(
+            resolveResult = Result.success(
+                FakeEngine.SAMPLE_RESOLVE.copy(
+                    debugTail = listOf(
+                        "[debug] Cookie: RESOLVE_SECRET",
+                        "[debug] resolved_probe",
+                    ),
+                ),
+            ),
+        )
         val engine = object : Engine by fake {
             override suspend fun resolveForTask(url: String, processId: String) = fake.resolve(url).also { now += 25 }
-            override suspend fun download(request: DownloadRequest, onProgress: (ProgressEvent) -> Unit,
-                onLine: (String) -> Unit): Result<DownloadOutcome> {
+            override suspend fun download(
+                request: DownloadRequest,
+                onProgress: (ProgressEvent) -> Unit,
+                onLine: (String) -> Unit,
+            ): Result<DownloadOutcome> {
                 onProgress(ProgressEvent(42f, 1, "secret progress text"))
                 onProgress(ProgressEvent(42f, 1, "duplicate"))
                 onLine("[debug] download_probe url=https://cdn.example.invalid/media?sig=DOWNLOAD_SECRET")
@@ -203,20 +233,32 @@ class SessionLogTest {
                 return Result.success(DownloadOutcome(listOf(file), 0, 50, emptyList(), selectedFormatIds = listOf("18")))
             }
         }
-        val home = HomeController(engine, this, temporary.newFolder(), publish = {
-            now += 10
-            PublishedMedia("content://test/1", it.name, "Downloads/YTDLP", "video/mp4")
-        }, observer = object : HomeObserver {
-            override fun event(task: String?, stage: String, event: String, fields: Map<String, String>) {
-                session.append("task=$task stage=$stage event=$event " + fields.entries.joinToString(" ") { "${it.key}=${it.value}" })
-            }
-            override fun line(task: String, stage: String, line: String) {
-                session.append("task=$task stage=$stage event=ytdlp $line")
-            }
-        }, clockMs = { now }, newTaskId = { "task-1" })
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/watch?v=test"); home.resolve(); advanceUntilIdle()
-        home.download(); advanceUntilIdle()
+        val home = HomeController(
+            engine,
+            this,
+            temporary.newFolder(),
+            publish = {
+                now += 10
+                PublishedMedia("content://test/1", it.name, "Downloads/YTDLP", "video/mp4")
+            },
+            observer = object : HomeObserver {
+                override fun event(task: String?, stage: String, event: String, fields: Map<String, String>) {
+                    session.append("task=$task stage=$stage event=$event " + fields.entries.joinToString(" ") { "${it.key}=${it.value}" })
+                }
+                override fun line(task: String, stage: String, line: String) {
+                    session.append("task=$task stage=$stage event=ytdlp $line")
+                }
+            },
+            clockMs = { now },
+            newTaskId = { "task-1" },
+        )
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/watch?v=test")
+        home.resolve()
+        advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(HomePhase.DONE, home.state.value.phase)
         session.append(UserAction.SHARE_LOG.line(now, home.state.value.phase.name))
         val text = session.export(session.capture()).readText()
@@ -229,6 +271,7 @@ class SessionLogTest {
         assertFalse(text.contains("RESOLVE_SECRET"))
         assertFalse(text.contains("DOWNLOAD_SECRET"))
         assertFalse(text.contains("secret progress text"))
-        home.close(); session.close()
+        home.close()
+        session.close()
     }
 }

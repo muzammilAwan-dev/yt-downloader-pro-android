@@ -55,8 +55,7 @@ object DiagnosticReport {
         }
     }
 
-    private fun formatPairs(map: Map<String, String>): String =
-        if (map.isEmpty()) "none" else map.entries.joinToString(" ") { "${it.key}=${it.value}" }
+    private fun formatPairs(map: Map<String, String>): String = if (map.isEmpty()) "none" else map.entries.joinToString(" ") { "${it.key}=${it.value}" }
 
     private const val MAX_HIGHLIGHTS = 40
 }

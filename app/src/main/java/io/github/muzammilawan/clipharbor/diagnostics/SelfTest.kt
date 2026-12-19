@@ -7,15 +7,9 @@ import io.github.muzammilawan.clipharbor.log.RotatingLog
 
 enum class CheckStatus { PASS, FAIL, SKIP }
 
-data class CheckResult(
-    val id: String,
-    val title: String,
-    val status: CheckStatus,
-    val detail: String,
-) {
+data class CheckResult(val id: String, val title: String, val status: CheckStatus, val detail: String) {
     /** Greppable log line: `check=js-runtime status=PASS detail="..."`. */
-    fun logLine(): String =
-        "check=$id status=${status.name} detail=\"" + detail.replace('"', '\'').take(300) + "\""
+    fun logLine(): String = "check=$id status=${status.name} detail=\"" + detail.replace('"', '\'').take(300) + "\""
 }
 
 data class ProbeResult(val ok: Boolean, val detail: String)
@@ -31,16 +25,12 @@ interface NetworkProbe {
     suspend fun dnsAndTls(host: String): ProbeResult
 }
 
-data class SelfTestReport(
-    val checks: List<CheckResult>,
-    val startedAtUtc: String,
-) {
+data class SelfTestReport(val checks: List<CheckResult>, val startedAtUtc: String) {
     val failures: Int get() = checks.count { it.status == CheckStatus.FAIL }
     val passes: Int get() = checks.count { it.status == CheckStatus.PASS }
     val skipped: Int get() = checks.count { it.status == CheckStatus.SKIP }
 
-    fun summaryLine(): String =
-        "SELFTEST RESULT: " + (if (failures == 0) "PASS" else "FAIL") + " ($passes/${checks.size} checks"
+    fun summaryLine(): String = "SELFTEST RESULT: " + (if (failures == 0) "PASS" else "FAIL") + " ($passes/${checks.size} checks"
 
     fun reportText(): String = buildString {
         appendLine("== SELF-TEST $startedAtUtc ==")
@@ -127,13 +117,12 @@ class SelfTestRunner(
         )
     }
 
-    private fun engineTool(id: String, title: String, present: Boolean, value: String): CheckResult =
-        CheckResult(
-            id = id,
-            title = title,
-            status = if (present) CheckStatus.PASS else CheckStatus.FAIL,
-            detail = if (present) value else "$value (bundled .so not found)",
-        )
+    private fun engineTool(id: String, title: String, present: Boolean, value: String): CheckResult = CheckResult(
+        id = id,
+        title = title,
+        status = if (present) CheckStatus.PASS else CheckStatus.FAIL,
+        detail = if (present) value else "$value (bundled .so not found)",
+    )
 
     private suspend fun probe(id: String, title: String, block: Result<ProbeResult>): CheckResult {
         val result = block.getOrElse { ProbeResult(false, it.message ?: "probe crashed") }

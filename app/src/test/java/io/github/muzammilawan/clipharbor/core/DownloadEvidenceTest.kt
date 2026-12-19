@@ -1,12 +1,12 @@
 package io.github.muzammilawan.clipharbor.core
 
-import java.io.File
-import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.nio.file.Files
 
 class DownloadEvidenceTest {
     @get:Rule
@@ -43,8 +43,13 @@ class DownloadEvidenceTest {
     }
 
     @Test fun malformedLaterSelectionInvalidatesAllEarlierSelectionEvidence() {
-        for (later in listOf("137+140\tbad\t1080", "bad']+b\t1920\t1080", "137+140\t1080\textra\tfield",
-            "137+140\t-1", "137+140\t0")) {
+        for (later in listOf(
+            "137+140\tbad\t1080",
+            "bad']+b\t1920\t1080",
+            "137+140\t1080\textra\tfield",
+            "137+140\t-1",
+            "137+140\t0",
+        )) {
             val evidence = DownloadEvidence()
             evidence.accept("${DownloadEvidence.SELECTION_MARKER}137+140\t1920\t1080")
             evidence.accept(DownloadEvidence.SELECTION_MARKER + later)

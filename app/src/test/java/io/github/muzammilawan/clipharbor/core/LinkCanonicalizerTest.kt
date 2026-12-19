@@ -17,14 +17,22 @@ class LinkCanonicalizerTest {
     }
 
     @Test fun dropsKnownShareParametersForSocialHosts() {
-        assertEquals("https://www.instagram.com/p/ABC/",
-            LinkCanonicalizer.canonicalize("https://www.instagram.com/p/ABC/?igsh=abc&utm_source=x"))
-        assertEquals("https://x.com/user/status/123",
-            LinkCanonicalizer.canonicalize("https://x.com/user/status/123?s=20&t=abc"))
-        assertEquals("https://www.reddit.com/r/x/comments/abc/",
-            LinkCanonicalizer.canonicalize("https://www.reddit.com/r/x/comments/abc/?utm_source=share&share_id=1"))
-        assertEquals("https://soundcloud.com/a/b",
-            LinkCanonicalizer.canonicalize("https://soundcloud.com/a/b?si=track"))
+        assertEquals(
+            "https://www.instagram.com/p/ABC/",
+            LinkCanonicalizer.canonicalize("https://www.instagram.com/p/ABC/?igsh=abc&utm_source=x"),
+        )
+        assertEquals(
+            "https://x.com/user/status/123",
+            LinkCanonicalizer.canonicalize("https://x.com/user/status/123?s=20&t=abc"),
+        )
+        assertEquals(
+            "https://www.reddit.com/r/x/comments/abc/",
+            LinkCanonicalizer.canonicalize("https://www.reddit.com/r/x/comments/abc/?utm_source=share&share_id=1"),
+        )
+        assertEquals(
+            "https://soundcloud.com/a/b",
+            LinkCanonicalizer.canonicalize("https://soundcloud.com/a/b?si=track"),
+        )
     }
 
     @Test fun neverRewritesUnknownHostsOrSignedUrls() {
@@ -37,19 +45,29 @@ class LinkCanonicalizerTest {
     }
 
     @Test fun normalisesCaseAndDropsFragmentOnlyOnRecognisedHosts() {
-        assertEquals("https://www.youtube.com/watch?v=x",
-            LinkCanonicalizer.canonicalize("HTTPS://WWW.YOUTUBE.COM/watch?v=x&si=y"))
-        assertEquals("https://www.youtube.com/watch?v=x",
-            LinkCanonicalizer.canonicalize("https://www.youtube.com/watch?v=x#t=10"))
-        assertEquals("https://example.invalid/a#part",
-            LinkCanonicalizer.canonicalize("https://example.invalid/a#part"))
+        assertEquals(
+            "https://www.youtube.com/watch?v=x",
+            LinkCanonicalizer.canonicalize("HTTPS://WWW.YOUTUBE.COM/watch?v=x&si=y"),
+        )
+        assertEquals(
+            "https://www.youtube.com/watch?v=x",
+            LinkCanonicalizer.canonicalize("https://www.youtube.com/watch?v=x#t=10"),
+        )
+        assertEquals(
+            "https://example.invalid/a#part",
+            LinkCanonicalizer.canonicalize("https://example.invalid/a#part"),
+        )
     }
 
     @Test fun keepsValidPortsAndHandlesValuelessParameters() {
-        assertEquals("https://www.youtube.com:443/watch?v=x",
-            LinkCanonicalizer.canonicalize("https://www.youtube.com:443/watch?v=x&si=y"))
-        assertEquals("https://www.youtube.com/watch?v=x",
-            LinkCanonicalizer.canonicalize("https://www.youtube.com/watch?v=x&si"))
+        assertEquals(
+            "https://www.youtube.com:443/watch?v=x",
+            LinkCanonicalizer.canonicalize("https://www.youtube.com:443/watch?v=x&si=y"),
+        )
+        assertEquals(
+            "https://www.youtube.com/watch?v=x",
+            LinkCanonicalizer.canonicalize("https://www.youtube.com/watch?v=x&si"),
+        )
     }
 
     @Test fun mediaEntryReturnsTheCanonicalForm() {

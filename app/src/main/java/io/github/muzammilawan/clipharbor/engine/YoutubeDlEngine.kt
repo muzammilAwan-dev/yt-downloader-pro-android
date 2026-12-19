@@ -21,12 +21,12 @@ import io.github.muzammilawan.clipharbor.core.ResolveOutcome
 import io.github.muzammilawan.clipharbor.core.ResolvedSnapshot
 import io.github.muzammilawan.clipharbor.core.Stage
 import io.github.muzammilawan.clipharbor.log.LogRedactor
-import java.io.File
-import java.io.InterruptedIOException
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
+import java.io.InterruptedIOException
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The only class that talks to youtubedl-android. All work happens on [Dispatchers.IO]; yt-dlp itself runs in a child
@@ -37,17 +37,16 @@ class YoutubeDlEngine(private val context: Context) : Engine {
 
     private val snapshotDirectory = File(context.noBackupFilesDir, "resolved-inputs")
     private val runner = object : BlockingEngineRunner {
-        override fun execute(
-            command: EngineCommand,
-            internalId: String,
-            callback: ((Float, Long, String) -> Unit)?,
-        ): EngineResponse {
+        override fun execute(command: EngineCommand, internalId: String, callback: ((Float, Long, String) -> Unit)?): EngineResponse {
             val request = YoutubeDLRequest(command.urls)
             command.options.forEach { (name, value) ->
                 if (value == null) request.addOption(name) else request.addOption(name, value)
             }
             val response = YoutubeDL.getInstance().execute(
-                request, internalId, redirectErrorStream = command.redirectErrorStream, callback = callback,
+                request,
+                internalId,
+                redirectErrorStream = command.redirectErrorStream,
+                callback = callback,
             )
             return EngineResponse(response.exitCode, response.out, response.err)
         }
@@ -92,7 +91,9 @@ class YoutubeDlEngine(private val context: Context) : Engine {
                         Os.rename(staged.absolutePath, target.absolutePath)
                     })
                     installer.install(
-                        destination, BundledEngineStartup.SHA256, BundledEngineStartup.BYTES,
+                        destination,
+                        BundledEngineStartup.SHA256,
+                        BundledEngineStartup.BYTES,
                     ) { context.assets.open(BundledEngineStartup.ASSET) }
                 },
                 initializeLibraries = {
@@ -121,15 +122,13 @@ class YoutubeDlEngine(private val context: Context) : Engine {
         }
     }
 
-    private fun bundledLib(name: String): String? =
-        File(context.applicationInfo.nativeLibraryDir, name).takeIf { it.exists() }?.name
+    private fun bundledLib(name: String): String? = File(context.applicationInfo.nativeLibraryDir, name).takeIf { it.exists() }?.name
 
     override fun info(): EngineInfo = cached
 
     override suspend fun resolve(url: String): Result<ResolveOutcome> = resolveInternal(url, null)
 
-    override suspend fun resolveForTask(url: String, processId: String): Result<ResolveOutcome> =
-        resolveInternal(url, processId)
+    override suspend fun resolveForTask(url: String, processId: String): Result<ResolveOutcome> = resolveInternal(url, processId)
 
     private suspend fun resolveInternal(url: String, processId: String?): Result<ResolveOutcome> = withContext(Dispatchers.IO) {
         try {
@@ -143,7 +142,9 @@ class YoutubeDlEngine(private val context: Context) : Engine {
                         listOf(url),
                         listOf("--ignore-config" to null, "-v" to null, "--dump-json" to null, "--no-playlist" to null),
                         redirectErrorStream = false,
-                    ), internalId, null,
+                    ),
+                    internalId,
+                    null,
                 )
             }
             val processEndedAt = System.nanoTime()
@@ -197,8 +198,12 @@ class YoutubeDlEngine(private val context: Context) : Engine {
             val safe = LogRedactor.redactLine(error.message.orEmpty())
             Result.failure(
                 error as? EngineFailure ?: EngineFailure(
-                    DownloadError(ErrorMapper.classify(Stage.RESOLVING, safe.lowercase()), Stage.RESOLVING,
-                        detail = safe.take(300), stderrTail = safe.lines().takeLast(200)),
+                    DownloadError(
+                        ErrorMapper.classify(Stage.RESOLVING, safe.lowercase()),
+                        Stage.RESOLVING,
+                        detail = safe.take(300),
+                        stderrTail = safe.lines().takeLast(200),
+                    ),
                 ),
             )
         }
@@ -327,11 +332,8 @@ internal class BundledEngineStartup {
     }
 }
 
-private fun JSONObject.optStringOrNull(key: String): String? =
-    if (has(key) && !isNull(key)) optString(key).takeIf { it.isNotBlank() } else null
+private fun JSONObject.optStringOrNull(key: String): String? = if (has(key) && !isNull(key)) optString(key).takeIf { it.isNotBlank() } else null
 
-private fun JSONObject.optIntOrNull(key: String): Int? =
-    if (has(key) && !isNull(key)) optInt(key) else null
+private fun JSONObject.optIntOrNull(key: String): Int? = if (has(key) && !isNull(key)) optInt(key) else null
 
-private fun JSONObject.optLongOrNull(key: String): Long? =
-    if (has(key) && !isNull(key)) optLong(key).takeIf { it > 0 } else null
+private fun JSONObject.optLongOrNull(key: String): Long? = if (has(key) && !isNull(key)) optLong(key).takeIf { it > 0 } else null

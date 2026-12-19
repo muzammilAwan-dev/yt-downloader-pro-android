@@ -71,11 +71,13 @@ class MediaStoreSweep(private val context: Context) {
             val pathColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
             buildList {
                 while (cursor.moveToNext()) {
-                    add(PendingRow(
-                        id = cursor.getLong(idColumn),
-                        addedAtSeconds = cursor.getLong(addedColumn),
-                        relativePath = cursor.getString(pathColumn) ?: "",
-                    ))
+                    add(
+                        PendingRow(
+                            id = cursor.getLong(idColumn),
+                            addedAtSeconds = cursor.getLong(addedColumn),
+                            relativePath = cursor.getString(pathColumn) ?: "",
+                        ),
+                    )
                 }
             }
         }.orEmpty()

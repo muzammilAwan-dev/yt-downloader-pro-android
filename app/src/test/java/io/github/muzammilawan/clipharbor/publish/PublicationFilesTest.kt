@@ -1,18 +1,28 @@
 package io.github.muzammilawan.clipharbor.publish
 
-import java.io.File
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class PublicationFilesTest {
     @get:Rule val temp = TemporaryFolder()
 
     @Test fun pendingTransactionReturnsOnlyAfterCopyAndOneSuccessfulCommit() {
         val events = mutableListOf<String>()
-        val result = PublicationFiles.pending(insert = { events += "insert"; "content://test/1" },
-            copy = { events += "copy" }, commit = { events += "commit"; 1 }, discard = { events += "discard" })
+        val result = PublicationFiles.pending(
+            insert = {
+                events += "insert"
+                "content://test/1"
+            },
+            copy = { events += "copy" },
+            commit = {
+                events += "commit"
+                1
+            },
+            discard = { events += "discard" },
+        )
         assertEquals("content://test/1", result)
         assertEquals(listOf("insert", "copy", "commit"), events)
     }
@@ -21,8 +31,15 @@ class PublicationFilesTest {
         for (step in listOf("copy", "commit")) {
             var discarded = false
             assertThrows(IllegalStateException::class.java) {
-                PublicationFiles.pending<String>(insert = { "uri" }, copy = { if (step == "copy") error("copy failed") },
-                    commit = { 0 }, discard = { discarded = true; error("cleanup failed") })
+                PublicationFiles.pending<String>(
+                    insert = { "uri" },
+                    copy = { if (step == "copy") error("copy failed") },
+                    commit = { 0 },
+                    discard = {
+                        discarded = true
+                        error("cleanup failed")
+                    },
+                )
             }
             assertTrue(discarded)
         }

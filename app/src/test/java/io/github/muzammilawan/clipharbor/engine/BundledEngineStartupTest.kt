@@ -1,6 +1,10 @@
 package io.github.muzammilawan.clipharbor.engine
 
 import io.github.muzammilawan.clipharbor.core.EngineInfo
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -15,10 +19,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
-import org.junit.Assert.*
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 /** Offline startup ordering/failure tests; native Android initialization is still a device check. */
 class BundledEngineStartupTest {
@@ -80,9 +80,12 @@ class BundledEngineStartupTest {
     @Test fun cancellationIsPropagatedAndDoesNotMarkReady() {
         val startup = BundledEngineStartup()
         val canceled = CancellationException("synthetic cancellation")
-        assertSame(canceled, assertThrows(CancellationException::class.java) {
-            startup.initialize({ throw canceled }, { fail("Canceled init") })
-        })
+        assertSame(
+            canceled,
+            assertThrows(CancellationException::class.java) {
+                startup.initialize({ throw canceled }, { fail("Canceled init") })
+            },
+        )
         assertEquals(pin, startup.initialize({}, {}))
     }
 
@@ -106,10 +109,16 @@ class BundledEngineStartupTest {
             val first = pool.submit<EngineInfo> {
                 startup.initialize({
                     installations.incrementAndGet()
-                    if (!blockInLibraries) { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)) }
+                    if (!blockInLibraries) {
+                        entered.countDown()
+                        check(release.await(5, TimeUnit.SECONDS))
+                    }
                 }, {
                     libraries.incrementAndGet()
-                    if (blockInLibraries) { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)) }
+                    if (blockInLibraries) {
+                        entered.countDown()
+                        check(release.await(5, TimeUnit.SECONDS))
+                    }
                 })
             }
             assertTrue(entered.await(5, TimeUnit.SECONDS))
@@ -183,27 +192,42 @@ class BundledEngineStartupTest {
             assertEquals(pin, startup.initialize({ fail("Replacement during active worker") }, { fail("Reinitialization") }))
             release.countDown()
             worker.get(5, TimeUnit.SECONDS)
-        } finally { release.countDown(); thread.interrupt(); thread.join(5_000) }
+        } finally {
+            release.countDown()
+            thread.interrupt()
+            thread.join(5_000)
+        }
         assertFalse(thread.isAlive)
     }
 
     @Test fun productionPinInstallsActualAssetBeforeCleanNativeInitialization() {
         val destination = File(temporary.root, "new/engine/yt-dlp")
-        assertEquals(pin, BundledEngineStartup().initialize({ install(destination) }, {
-            assertEquals(BundledEngineStartup.BYTES, destination.length())
-            assertEquals(BundledEngineStartup.SHA256, sha256(destination.readBytes()))
-        }))
+        assertEquals(
+            pin,
+            BundledEngineStartup().initialize({ install(destination) }, {
+                assertEquals(BundledEngineStartup.BYTES, destination.length())
+                assertEquals(BundledEngineStartup.SHA256, sha256(destination.readBytes()))
+            }),
+        )
     }
 
     @Test fun freshProcessRechecksPinWithoutOpeningAlreadyMatchingAsset() {
         val destination = File(temporary.newFolder(), "yt-dlp")
         BundledEngineStartup().initialize({ install(destination) }, {})
         var libraries = 0
-        assertEquals(pin, BundledEngineStartup().initialize({
-            assertEquals(BundleInstallResult.ALREADY_INSTALLED, installer().install(
-                destination, BundledEngineStartup.SHA256, BundledEngineStartup.BYTES,
-            ) { error("Matching engine must not reopen asset") })
-        }, { libraries++ }))
+        assertEquals(
+            pin,
+            BundledEngineStartup().initialize({
+                assertEquals(
+                    BundleInstallResult.ALREADY_INSTALLED,
+                    installer().install(
+                        destination,
+                        BundledEngineStartup.SHA256,
+                        BundledEngineStartup.BYTES,
+                    ) { error("Matching engine must not reopen asset") },
+                )
+            }, { libraries++ }),
+        )
         assertEquals(1, libraries)
     }
 
@@ -258,8 +282,10 @@ class BundledEngineStartupTest {
 
     @Test fun androidAdapterBindsSharedGateToAssetPrivatePathAndAtomicRename() {
         val source = adapterSource()
-        assertTrue(source.substringAfter("companion object {").substringBefore("internal class BundledEngineStartup")
-            .contains("private val startup = BundledEngineStartup()"))
+        assertTrue(
+            source.substringAfter("companion object {").substringBefore("internal class BundledEngineStartup")
+                .contains("private val startup = BundledEngineStartup()"),
+        )
         val init = source.substringAfter("private fun initBlocking()").substringBefore("private fun bundledLib")
         assertTrue(init.contains("startup.initialize("))
         assertTrue(init.contains("context.assets.open(BundledEngineStartup.ASSET)"))
@@ -288,7 +314,9 @@ class BundledEngineStartupTest {
     private fun adapterSource() = File(module, "src/main/java/io/github/muzammilawan/clipharbor/engine/YoutubeDlEngine.kt").readText()
 
     private fun install(destination: File) = installer().install(
-        destination, BundledEngineStartup.SHA256, BundledEngineStartup.BYTES,
+        destination,
+        BundledEngineStartup.SHA256,
+        BundledEngineStartup.BYTES,
     ) { asset.inputStream() }
 
     private fun installer() = BundledEngineInstaller({ staged, target ->
@@ -299,10 +327,21 @@ class BundledEngineStartupTest {
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
     private fun onWorker(block: () -> Unit) {
-        val task = FutureTask<Unit> { try { block() } finally { Thread.interrupted() } }
+        val task = FutureTask<Unit> {
+            try {
+                block()
+            } finally {
+                Thread.interrupted()
+            }
+        }
         val worker = Thread(task)
         worker.start()
-        try { task.get(5, TimeUnit.SECONDS) } finally { worker.interrupt(); worker.join(5_000) }
+        try {
+            task.get(5, TimeUnit.SECONDS)
+        } finally {
+            worker.interrupt()
+            worker.join(5_000)
+        }
         assertFalse(worker.isAlive)
     }
 }

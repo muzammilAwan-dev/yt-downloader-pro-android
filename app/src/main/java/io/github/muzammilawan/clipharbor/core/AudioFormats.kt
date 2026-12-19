@@ -28,20 +28,30 @@ class AudioPlan internal constructor(internal val formatId: String, val extensio
 
 object AudioFormats {
     private val safeId = Regex("[A-Za-z0-9_.-]{1,128}")
-    private val mimeTypes = mapOf("m4a" to "audio/mp4", "webm" to "audio/webm", "mp3" to "audio/mpeg",
-        "opus" to "audio/ogg", "ogg" to "audio/ogg", "flac" to "audio/flac", "wav" to "audio/wav")
+    private val mimeTypes = mapOf(
+        "m4a" to "audio/mp4",
+        "webm" to "audio/webm",
+        "mp3" to "audio/mpeg",
+        "opus" to "audio/ogg",
+        "ogg" to "audio/ogg",
+        "flac" to "audio/flac",
+        "wav" to "audio/wav",
+    )
 
     fun choices(formats: List<FormatInfo>): List<AudioChoice> {
         val uniqueIds = formats.groupingBy { it.formatId }.eachCount().filterValues { it == 1 }.keys
-        val eligible = formats.filter { it.vcodec == "none" && it.hasAudio && it.ext in mimeTypes &&
-            safeId.matches(it.formatId) && it.formatId in uniqueIds }
+        val eligible = formats.filter {
+            it.vcodec == "none" && it.hasAudio && it.ext in mimeTypes &&
+                safeId.matches(it.formatId) && it.formatId in uniqueIds
+        }
         if (eligible.size > 512) return emptyList()
         return eligible.map { AudioChoice(it.formatId, it.ext!!, it.acodec!!, it.approxBytes) }
             .sortedWith(compareBy<AudioChoice> { if (it.extension == "m4a") 0 else 1 }.thenBy { it.extension }.thenBy { it.formatId })
     }
 
-    fun plan(formats: List<FormatInfo>, formatId: String): AudioPlan? =
-        choices(formats).singleOrNull { it.formatId == formatId }?.let { AudioPlan(it.formatId, it.extension, mimeTypes.getValue(it.extension)) }
+    fun plan(formats: List<FormatInfo>, formatId: String): AudioPlan? = choices(formats).singleOrNull {
+        it.formatId == formatId
+    }?.let { AudioPlan(it.formatId, it.extension, mimeTypes.getValue(it.extension)) }
 
     /** Exact audio-only selection with no fallback to another ID, muxed video or conversion. */
     fun selector(plan: AudioPlan): String {

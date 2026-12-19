@@ -69,5 +69,7 @@ allprojects {
   pluginManager.withPlugin('com.android.application') { android.buildToolsVersion = '$BT' }
 }
 EOF
+# the sandbox has about 3 GB of RAM: a 2 GB Gradle daemon plus test workers gets OOM-killed ("daemon disappeared")
+printf 'org.gradle.jvmargs=-Xmx1100m -XX:MaxMetaspaceSize=400m -Dfile.encoding=UTF-8\norg.gradle.workers.max=1\n' > "$TC/gradle-home/gradle.properties"
 echo "sdk.dir=$TC/android-sdk" > "$REPO/local.properties"
 echo "toolchain ready. Next: source $TC/env.sh && ./gradlew --offline testDebugUnitTest lintDebug --console=plain   (if it tries to download Gradle: use \`gradle --offline ...\` instead)"

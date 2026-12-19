@@ -39,7 +39,9 @@ class SessionLog(private val dir: File, private val clock: () -> Long = System::
             out.write(LogRedactor.redactLine(line))
             out.newLine()
             out.flush()
-        } catch (_: Exception) { failed = true }
+        } catch (_: Exception) {
+            failed = true
+        }
     }
 
     @Synchronized
@@ -70,8 +72,12 @@ class SessionLog(private val dir: File, private val clock: () -> Long = System::
                         output.write(buffer, 0, read)
                         remaining -= read
                     }
-                    output.write(("== SNAPSHOT END ==\nsession_complete=true cutoff=" +
-                        RotatingLog.timestamp(cutoff.time) + "\n").toByteArray(Charsets.UTF_8))
+                    output.write(
+                        (
+                            "== SNAPSHOT END ==\nsession_complete=true cutoff=" +
+                                RotatingLog.timestamp(cutoff.time) + "\n"
+                            ).toByteArray(Charsets.UTF_8),
+                    )
                 }
             }
             synchronized(this) {
@@ -98,7 +104,11 @@ class SessionLog(private val dir: File, private val clock: () -> Long = System::
 
     @Synchronized
     fun close() {
-        try { writer?.close() } catch (_: Exception) { failed = true }
+        try {
+            writer?.close()
+        } catch (_: Exception) {
+            failed = true
+        }
         writer = null
     }
 
@@ -117,18 +127,54 @@ class SessionLog(private val dir: File, private val clock: () -> Long = System::
             writer!!.flush()
             failed = false
             true
-        } catch (_: Exception) { close(); false }
+        } catch (_: Exception) {
+            close()
+            false
+        }
     }
 }
 
 /** Fixed action names only; there is deliberately no clipboard/link/title payload parameter. */
 enum class UserAction {
-    EDIT_LINK, PASTE_LINK, FIND_FORMATS, SELECT_QUALITY, SELECT_AUDIO, DOWNLOAD, CANCEL, RETRY_ENGINE, USE_PENDING_LINK,
-    OPEN_SAVED_FILE, OPEN_DIAGNOSTICS, BACK_TO_DOWNLOADS, BACK_TO_HOME, EDIT_SELFTEST_LINK, RUN_SELF_TEST, SHARE_LOG,
-    COPY_SUMMARY, CLEAR_LOGS, SET_VERBOSE, ENABLE_NOTIFICATIONS, SHARE_LINK_RECEIVED, OPEN_DESTINATION, OPEN_SOURCE_SITE,
-    REFRESH_LIBRARY, SEARCH_LIBRARY, FILTER_LIBRARY, SHARE_SAVED_FILE, DELETE_SAVED_FILE, SET_WIFI_ONLY,
-    SET_FRAGMENTS, CANCEL_QUEUED, CLEAR_FINISHED,
-    ACTIVITY_CREATE, ACTIVITY_RESUME, ACTIVITY_PAUSE, ACTIVITY_STOP, ACTIVITY_DESTROY, NEW_INTENT;
+    EDIT_LINK,
+    PASTE_LINK,
+    FIND_FORMATS,
+    SELECT_QUALITY,
+    SELECT_AUDIO,
+    DOWNLOAD,
+    CANCEL,
+    RETRY_ENGINE,
+    USE_PENDING_LINK,
+    OPEN_SAVED_FILE,
+    OPEN_DIAGNOSTICS,
+    BACK_TO_DOWNLOADS,
+    BACK_TO_HOME,
+    EDIT_SELFTEST_LINK,
+    RUN_SELF_TEST,
+    SHARE_LOG,
+    COPY_SUMMARY,
+    CLEAR_LOGS,
+    SET_VERBOSE,
+    ENABLE_NOTIFICATIONS,
+    SHARE_LINK_RECEIVED,
+    OPEN_DESTINATION,
+    OPEN_SOURCE_SITE,
+    REFRESH_LIBRARY,
+    SEARCH_LIBRARY,
+    FILTER_LIBRARY,
+    SHARE_SAVED_FILE,
+    DELETE_SAVED_FILE,
+    SET_WIFI_ONLY,
+    SET_FRAGMENTS,
+    CANCEL_QUEUED,
+    CLEAR_FINISHED,
+    ACTIVITY_CREATE,
+    ACTIVITY_RESUME,
+    ACTIVITY_PAUSE,
+    ACTIVITY_STOP,
+    ACTIVITY_DESTROY,
+    NEW_INTENT,
+    ;
 
     fun line(time: Long, phase: String?, qualityPixels: Int? = null, enabled: Boolean? = null): String = buildString {
         append(RotatingLog.timestamp(time)).append(" I stage=UI event=").append(name.lowercase(Locale.ROOT))

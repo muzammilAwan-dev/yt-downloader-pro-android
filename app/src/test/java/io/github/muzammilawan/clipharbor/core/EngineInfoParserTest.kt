@@ -73,7 +73,8 @@ class EngineInfoParserTest {
     @Test
     fun parsesEjsFromTheUpstreamOptionalLibrariesHeader() {
         val info = EngineInfoParser.parse(
-            listOf("[debug] Optional libraries: certifi-2025.10.5, yt_dlp_ejs-0.3.0"), "0.18.1",
+            listOf("[debug] Optional libraries: certifi-2025.10.5, yt_dlp_ejs-0.3.0"),
+            "0.18.1",
         )
         assertEquals("0.3.0", info.ejsVersion)
     }

@@ -1,0 +1,233 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BrandingResourcesTest.kt:BrandingResourcesTest$alpha &gt;= 128 &amp;&amp; red &gt; 120 &amp;&amp; red &gt; green * 2 &amp;&amp; red &gt; blue * 2</ID>
+    <ID>ComplexCondition:DownloadEvidence.kt:DownloadEvidence$fields.size == 3 &amp;&amp; fields[1] == "none" &amp;&amp; fields[2] !in setOf("none", "NA") &amp;&amp; Regex("[A-Za-z0-9_.-]{1,128}").matches(fields[2])</ID>
+    <ID>ComplexCondition:DownloadExecutor.kt:DownloadExecutor$audio != null &amp;&amp; ( evidence.formatIds() != listOf(audio.formatId) || evidence.audioFormatId() != audio.formatId || evidence.width() != null || evidence.height() != null || files.singleOrNull()?.extension?.lowercase() != audio.extension )</ID>
+    <ID>ComplexCondition:DownloadExecutor.kt:DownloadExecutor$width == null || height == null || minOf(width, height) &gt; plan.quality.pixels || evidence.formatIds().none { it in plan.cappedIds }</ID>
+    <ID>ComplexCondition:ErrorMapper.kt:ErrorMapper$lowerOutput.contains("403") &amp;&amp; (lowerOutput.contains("forbidden") || lowerOutput.contains("http error 403")) &amp;&amp; stage != Stage.MERGING</ID>
+    <ID>ComplexCondition:ErrorMapper.kt:ErrorMapper$lowerOutput.contains("no supported javascript runtime") || lowerOutput.contains("js runtime") &amp;&amp; lowerOutput.contains("not available") || lowerOutput.contains("jsc: no supported")</ID>
+    <ID>ComplexCondition:ErrorMapper.kt:ErrorMapper$lowerOutput.contains("private video") || lowerOutput.contains("video unavailable") || lowerOutput.contains("has been removed") || lowerOutput.contains("this video is not available") || lowerOutput.contains("unsupported url")</ID>
+    <ID>ComplexCondition:ErrorMapper.kt:ErrorMapper$lowerOutput.contains("sign in to confirm") || lowerOutput.contains("confirm you're not a bot") || lowerOutput.contains("confirm you are not a bot") || lowerOutput.contains("login required") || lowerOutput.contains("cookies are needed")</ID>
+    <ID>ComplexCondition:ErrorMapper.kt:ErrorMapper$lowerOutput.contains("temporary failure in name resolution") || lowerOutput.contains("name or service not known") || lowerOutput.contains("network is unreachable") || lowerOutput.contains("connection reset") || lowerOutput.contains("connection refused") || lowerOutput.contains("getaddrinfo")</ID>
+    <ID>ComplexCondition:ForegroundAdmission.kt:ForegroundAdmission$record.task != taskId || record.host == null || !record.open.get() || !record.job.isActive || record.publishing.get() || record.timedOut || record.cancelRequested</ID>
+    <ID>ComplexCondition:ForegroundAdmission.kt:ForegroundAdmission$record?.host === host &amp;&amp; record.open.get() &amp;&amp; !record.timedOut &amp;&amp; !record.cancelRequested</ID>
+    <ID>ComplexCondition:ForegroundAdmission.kt:ForegroundAdmission.Admission$open.get() &amp;&amp; !timedOut &amp;&amp; !cancelRequested &amp;&amp; current === this &amp;&amp; notice != null</ID>
+    <ID>ComplexCondition:HomeController.kt:HomeController$!closed &amp;&amp; state.value.phase == HomePhase.CHOOSING &amp;&amp; state.value.qualities.any { it.quality == quality &amp;&amp; it.available }</ID>
+    <ID>ComplexCondition:HomeController.kt:HomeController$audio != null &amp;&amp; ( file.extension.lowercase(Locale.ROOT) != audio.extension || outcome.selectedFormatIds != listOf(audio.formatId) || outcome.selectedWidth != null || outcome.selectedHeight != null )</ID>
+    <ID>ComplexCondition:HomeController.kt:HomeController$closed || state.value.busy || job?.isActive == true || !state.value.engineReady</ID>
+    <ID>ComplexCondition:MainActivity.kt:MainActivity$Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.TIRAMISU || notificationRequestPending || home.state.value.phase != HomePhase.CHOOSING || diagnostics.busy</ID>
+    <ID>ComplexCondition:MediaEntry.kt:MediaEntry$url.any { it.isWhitespace() || it.isISOControl() || it == '\\' } || uri == null || !uri.scheme.equals("https", ignoreCase = true) || uri.host.isNullOrBlank() || uri.rawUserInfo != null || (uri.port != -1 &amp;&amp; uri.port !in 1..65535)</ID>
+    <ID>CyclomaticComplexMethod:DownloadEvidence.kt:DownloadEvidence$@Synchronized fun accept</ID>
+    <ID>CyclomaticComplexMethod:DownloadExecutor.kt:DownloadExecutor$suspend fun download: Result&lt;DownloadOutcome&gt;</ID>
+    <ID>CyclomaticComplexMethod:ErrorMapper.kt:ErrorMapper$fun classify: ErrorCode</ID>
+    <ID>CyclomaticComplexMethod:ErrorRecovery.kt:ErrorRecovery$fun forCode: RecoveryPresentation</ID>
+    <ID>CyclomaticComplexMethod:FormatPicker.kt:@Composable internal fun FormatPicker</ID>
+    <ID>CyclomaticComplexMethod:HomeController.kt:HomeController$fun download</ID>
+    <ID>CyclomaticComplexMethod:HomeController.kt:HomeController$fun resolve</ID>
+    <ID>CyclomaticComplexMethod:HomeController.kt:HomeController$fun reviewTask</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt:MainActivity$@Composable private fun AppRoute</ID>
+    <ID>CyclomaticComplexMethod:TaskQueue.kt:@Composable internal fun TaskQueue</ID>
+    <ID>EmptyFunctionBlock:ForegroundAdmissionTest.kt:ForegroundAdmissionTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:SharedSessionOwnerTest.kt:SharedSessionOwnerTest.&lt;no name provided&gt;.&lt;no name provided&gt;${}</ID>
+    <ID>FunctionOnlyReturningConstant:AudioFormats.kt:AudioFormats$fun outputTemplate: String</ID>
+    <ID>FunctionOnlyReturningConstant:FormatPlanner.kt:FormatPlanner$fun outputTemplate: String</ID>
+    <ID>LargeClass:HomeController.kt:HomeController</ID>
+    <ID>LongMethod:DiagnosticsScreen.kt:@Composable fun DiagnosticsScreen</ID>
+    <ID>LongMethod:DownloadExecutor.kt:DownloadExecutor$fun perform: DownloadOutcome</ID>
+    <ID>LongMethod:ErrorMapper.kt:ErrorMapper$fun classify: ErrorCode</ID>
+    <ID>LongMethod:ErrorRecovery.kt:ErrorRecovery$fun forCode: RecoveryPresentation</ID>
+    <ID>LongMethod:FormatPicker.kt:@Composable internal fun FormatPicker</ID>
+    <ID>LongMethod:HomeController.kt:HomeController$fun download</ID>
+    <ID>LongMethod:HomeController.kt:HomeController$fun resolve</ID>
+    <ID>LongMethod:HomeController.kt:HomeController$fun reviewTask</ID>
+    <ID>LongMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>LongMethod:LibraryScreen.kt:@Composable fun LibraryScreen</ID>
+    <ID>LongMethod:MainActivity.kt:MainActivity$@Composable private fun AppRoute</ID>
+    <ID>LongMethod:TaskQueue.kt:@Composable internal fun TaskQueue</ID>
+    <ID>LongMethod:YoutubeDlEngine.kt:YoutubeDlEngine$private suspend fun resolveInternal: Result&lt;ResolveOutcome&gt;</ID>
+    <ID>MagicNumber:AndroidProbes.kt:AndroidNetworkProbe$200</ID>
+    <ID>MagicNumber:AndroidProbes.kt:AndroidNetworkProbe$399</ID>
+    <ID>MagicNumber:AndroidProbes.kt:AndroidStorageProbe$1024</ID>
+    <ID>MagicNumber:AudioFormats.kt:AudioFormats$512</ID>
+    <ID>MagicNumber:DownloadEvidence.kt:DownloadEvidence$256</ID>
+    <ID>MagicNumber:DownloadEvidence.kt:DownloadEvidence$3</ID>
+    <ID>MagicNumber:DownloadExecutor.kt:DownloadExecutor$1_000_000</ID>
+    <ID>MagicNumber:DownloadExecutor.kt:DownloadExecutor$8</ID>
+    <ID>MagicNumber:DownloadService.kt:DownloadService.ServiceHost$2</ID>
+    <ID>MagicNumber:Engine.kt:DownloadError$300</ID>
+    <ID>MagicNumber:EngineExecution.kt:8192</ID>
+    <ID>MagicNumber:ErrorRecovery.kt:ErrorRecovery$5_000</ID>
+    <ID>MagicNumber:ExactVideoFormats.kt:ExactVideoFormats$512</ID>
+    <ID>MagicNumber:ForegroundAdmission.kt:ForegroundAdmission.Admission$100</ID>
+    <ID>MagicNumber:FormatPlanner.kt:FormatPlanner$512</ID>
+    <ID>MagicNumber:HomeController.kt:HomeController$1_000_000</ID>
+    <ID>MagicNumber:HomeController.kt:HomeController$200</ID>
+    <ID>MagicNumber:HomeScreen.kt:0xFF775653</ID>
+    <ID>MagicNumber:HomeScreen.kt:0xFF9C252B</ID>
+    <ID>MagicNumber:HomeScreen.kt:0xFFE6BDB8</ID>
+    <ID>MagicNumber:HomeScreen.kt:0xFFFFB4AB</ID>
+    <ID>MagicNumber:LibraryCatalog.kt:LibraryCatalog$1023.95</ID>
+    <ID>MagicNumber:LibraryCatalog.kt:LibraryCatalog$1024</ID>
+    <ID>MagicNumber:LibraryCatalog.kt:LibraryCatalog$1024.0</ID>
+    <ID>MagicNumber:LibraryCatalog.kt:LibraryCatalog$60</ID>
+    <ID>MagicNumber:MainActivity.kt:MainActivity$3</ID>
+    <ID>MagicNumber:MediaEntry.kt:MediaEntry$1080</ID>
+    <ID>MagicNumber:MediaEntry.kt:MediaEntry$65535</ID>
+    <ID>MagicNumber:NotificationControls.kt:33</ID>
+    <ID>MagicNumber:PublicationFiles.kt:PublicationFiles$150</ID>
+    <ID>MagicNumber:QueuePresentation.kt:QueuePresentation$5</ID>
+    <ID>MagicNumber:ResolvedSnapshot.kt:ResolvedSnapshot$1_000_000</ID>
+    <ID>MagicNumber:RotatingLog.kt:RotatingLog$0x80</ID>
+    <ID>MagicNumber:RotatingLog.kt:RotatingLog$0xc0</ID>
+    <ID>MagicNumber:RotatingLog.kt:RotatingLog$64</ID>
+    <ID>MagicNumber:SelfTest.kt:CheckResult$300</ID>
+    <ID>MagicNumber:SessionLog.kt:SessionLog$4</ID>
+    <ID>MagicNumber:SourceShortcuts.kt:3</ID>
+    <ID>MagicNumber:StorageBudget.kt:StorageReport$1_048_576.0</ID>
+    <ID>MagicNumber:TaskQueue.kt:5</ID>
+    <ID>MagicNumber:TaskRepository.kt:TaskSelection$1080</ID>
+    <ID>MagicNumber:TaskRepository.kt:TaskSelection$144</ID>
+    <ID>MagicNumber:TaskRepository.kt:TaskSelection$1440</ID>
+    <ID>MagicNumber:TaskRepository.kt:TaskSelection$2160</ID>
+    <ID>MagicNumber:TaskRepository.kt:TaskSelection$240</ID>
+    <ID>MagicNumber:TaskRepository.kt:TaskSelection$360</ID>
+    <ID>MagicNumber:TaskRepository.kt:TaskSelection$480</ID>
+    <ID>MagicNumber:TaskRepository.kt:TaskSelection$720</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQualities$1080</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQualities$512</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQuality.P1080$1080</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQuality.P144$144</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQuality.P1440$1440</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQuality.P2160$2160</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQuality.P240$240</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQuality.P360$360</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQuality.P480$480</ID>
+    <ID>MagicNumber:VideoQuality.kt:VideoQuality.P720$720</ID>
+    <ID>MagicNumber:YoutubeDlEngine.kt:YoutubeDlEngine$1_000_000</ID>
+    <ID>MagicNumber:YoutubeDlEngine.kt:YoutubeDlEngine$200</ID>
+    <ID>MagicNumber:YoutubeDlEngine.kt:YoutubeDlEngine$300</ID>
+    <ID>MagicNumber:YtdlpApplication.kt:DownloadSession$200</ID>
+    <ID>MatchingDeclarationName:AppShell.kt:AppDestination</ID>
+    <ID>MatchingDeclarationName:DiagnosticsScreen.kt:DiagnosticsState</ID>
+    <ID>MaxLineLength:AudioDownloadTest.kt:AudioDownloadTest$private fun request</ID>
+    <ID>MaxLineLength:AudioDownloadTest.kt:AudioDownloadTest$val pending = async { DownloadExecutor(runner, execution, inputs).download(request(directory, ResolvedSnapshot(url, "task", "{}")), {}, {}) }</ID>
+    <ID>MaxLineLength:AudioDownloadTest.kt:AudioDownloadTest$val result = DownloadExecutor(runner, EngineExecution(runner::destroy), inputs).download(request(directory, snapshot), {}, {}).getOrThrow()</ID>
+    <ID>MaxLineLength:AudioDownloadTest.kt:AudioDownloadTest$val result = DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder()).download(request(directory), {}, {})</ID>
+    <ID>MaxLineLength:AudioHomeTest.kt:AudioHomeTest$assertThrows(IllegalStateException::class.java) { request!!.resolvedSnapshot!!.withFile(url, "task-1", temporary.newFolder()) { error("closed") } }</ID>
+    <ID>MaxLineLength:AudioHomeTest.kt:AudioHomeTest.&lt;no name provided&gt;$override suspend</ID>
+    <ID>MaxLineLength:AudioHomeTest.kt:AudioHomeTest.&lt;no name provided&gt;$val file = File(request.outputDirectory, "synthetic.${if (wrongOutput) "mp4" else audio?.extension ?: "mp4"}").apply { writeText("fixture") }</ID>
+    <ID>MaxLineLength:BundledEnginePayloadTest.kt:BundledEnginePayloadTest.Companion$"core.min.js" to "ee5b307d07f55e91e4723edf5ac205cc877a474187849d757dc1322e38427b157a9d706d510c1723d3670f98e5a3f8cbcde77874a80406bd7204bc9fea30f283"</ID>
+    <ID>MaxLineLength:BundledEnginePayloadTest.kt:BundledEnginePayloadTest.Companion$"lib.min.js" to "8420c259ad16e99ce004e4651ac1bcabb53b4457bf5668a97a9359be9a998a789fee8ab124ee17f91a2ea8fd84e0f2b2fc8eabcaf0b16a186ba734cf422ad053"</ID>
+    <ID>MaxLineLength:DiagnosticReport.kt:DiagnosticReport$private fun formatPairs: String</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder()).download(request(directory), { percentages += it.percent }, {}).getOrThrow()</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}$selected\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}$selection\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}portrait\t1080\t1920\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$listOf("http://example.invalid", "file:///data/private", "--exec=bad", "https://user:password@example.invalid", "https://example.invalid/\n")</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$private fun request</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$return EngineResponse(0, "${DownloadEvidence.SELECTION_MARKER}137+140\t1080\n${DownloadEvidence.FILE_MARKER}${file.absolutePath}", "")</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$val pending = async { DownloadExecutor(runner, execution, inputs).download(request(directory, snapshot, "task;not-a-shell-key"), {}, {}) }</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$val result = DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder()).download(request(directory), {}, { throw IllegalStateException("logger closed") })</ID>
+    <ID>MaxLineLength:DownloadExecutorTest.kt:DownloadExecutorTest$val result = DownloadExecutor(runner, EngineExecution(runner::destroy), temporary.newFolder()).download(request(temporary.newFolder()), {}, {})</ID>
+    <ID>MaxLineLength:DownloadsScreen.kt:"Active work first, then queued and failed links. Queued links survive restarts; interrupted attempts stay paused until review."</ID>
+    <ID>MaxLineLength:ErrorRecovery.kt:ErrorRecovery$"Extraction failed. Check Diagnostics and obtain a verified newer APK if needed. Runtime code updates are disabled; this does not prove the engine is outdated."</ID>
+    <ID>MaxLineLength:ErrorRecovery.kt:ErrorRecovery$"Media access was refused or expired. Review fresh formats before confirming another download; this is not a guaranteed 403 fix."</ID>
+    <ID>MaxLineLength:ErrorRecovery.kt:ErrorRecovery$"Not enough storage. Free some space, then review fresh formats. The destination is fixed; folder selection is not available in Phase 1."</ID>
+    <ID>MaxLineLength:ErrorRecovery.kt:ErrorRecovery$"The bundled JavaScript runtime is unavailable. Check Diagnostics or reinstall a verified APK; no runtime repair download is available."</ID>
+    <ID>MaxLineLength:ErrorRecoveryTest.kt:ErrorRecoveryTest$val</ID>
+    <ID>MaxLineLength:ExactVideoFormats.kt:ExactVideoFormats$fun</ID>
+    <ID>MaxLineLength:FormatPicker.kt:"Original video codec, not converted. Separate video/audio merge into MKV; muxed streams keep their source container. Device playback is not guaranteed. Review the checked source before Download."</ID>
+    <ID>MaxLineLength:FormatPicker.kt:"Quick choices are one stream per container/codec, not a best-quality or language recommendation. Exact IDs and reported sizes distinguish variants."</ID>
+    <ID>MaxLineLength:FormatPicker.kt:"Short-edge resolution includes portrait video. No upscaling; lower resolution may be used. High-resolution merges use MKV. Saved results report actual dimensions."</ID>
+    <ID>MaxLineLength:FormatPlanner.kt:FormatPlanner$fun</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$"reportedMaxResolution" to (outcome.media.formats.filter { it.hasVideo }.mapNotNull(VideoQualities::resolution).maxOrNull()?.toString() ?: "unknown")</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$"visibleResolutions" to VideoQualities.visibleChoices(qualities).map { minOf(it.width!!, it.height!!) }.joinToString(",").ifEmpty { "none" }</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$exactVideoChoices = emptyList()</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$fail(input.task, error, if (state.value.phase == HomePhase.PUBLISHING) Stage.PUBLISHING else Stage.DOWNLOADING, input.recordId)</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$if</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$if (!closed &amp;&amp; activeTask == input.task &amp;&amp; it.phase == HomePhase.DOWNLOADING) it.copy(progress = percent) else it</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$if (!closed &amp;&amp; activeTask == input.task &amp;&amp; timeoutTask != input.task) observer.line(input.task, Stage.DOWNLOADING.name, it)</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$if (!runCatching { directory.deleteRecursively() }.getOrDefault(false)) observer.event(input.task, "CLEANUP", "staging_retained")</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$mutable.update { it.copy(status = "Check Downloads for an existing file, then use the queue's explicit interrupted-save review.") }</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$observer.event(input.task, Stage.DOWNLOADING.name, "engine_result", mapOf("exit" to outcome.exitCode.toString(), "ms" to outcome.elapsedMs.toString()))</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$observer.event(task, Stage.DOWNLOADING.name, "paused", mapOf("code" to ErrorCode.FGS_TIMEOUT.name, "recovery" to "PAUSE_AND_RESCHEDULE", "rescheduled" to "false"))</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$outcome.selectedFormatIds != listOf(audio.formatId)</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$status = "Saving was interrupted. Check Downloads for an existing file before explicitly confirming a new attempt."</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$val exactPlans = exactChoices.associate { it.formatId to checkNotNull(ExactVideoFormats.plan(outcome.media.formats, it.formatId)) }</ID>
+    <ID>MaxLineLength:HomeController.kt:HomeController$val existingRecord = currentRecord.takeIf { state.value.phase in setOf(HomePhase.CHOOSING, HomePhase.FAILED, HomePhase.PAUSED, HomePhase.CANCELED, HomePhase.READY) }</ID>
+    <ID>MaxLineLength:HomeControllerTest.kt:HomeControllerTest$fake.resolveResult = Result.success(FakeEngine.SAMPLE_RESOLVE.copy(media = FakeEngine.SAMPLE_MEDIA.copy(formats = listOf(FormatInfo("18", "mp4", "avc1", "mp4a", 720, 1280)))))</ID>
+    <ID>MaxLineLength:HomeControllerTest.kt:HomeControllerTest$fake.resolveResult = Result.success(FakeEngine.SAMPLE_RESOLVE.copy(media = FakeEngine.SAMPLE_MEDIA.copy(formats = listOf(FormatInfo("18", "webm", "vp9", "opus", 2560, 1440)))))</ID>
+    <ID>MaxLineLength:HomeControllerTest.kt:HomeControllerTest$fake.resolveResult = Result.success(FakeEngine.SAMPLE_RESOLVE.copy(media = FakeEngine.SAMPLE_MEDIA.copy(formats = listOf(FormatInfo("orphan", "mp4", "avc1", "none", 1280, 720)))))</ID>
+    <ID>MaxLineLength:HomeControllerTest.kt:HomeControllerTest$fake.resolveResult = Result.success(FakeEngine.SAMPLE_RESOLVE.copy(timingFields = mapOf("initMs" to 1L, "subprocessMs" to 42_000L, "metadataReplayMs" to -1L, "Cookie: secret" to 9L)))</ID>
+    <ID>MaxLineLength:HomeScreen.kt:"Notification controls are unavailable. Watch progress here; Cancel attempt works here while downloading, not while saving."</ID>
+    <ID>MaxLineLength:HomeScreen.kt:"Optional notifications show progress and Cancel while downloading. Cancel is unavailable once saving begins. Downloads also work without notification permission."</ID>
+    <ID>MaxLineLength:HomeScreen.kt:"• Host checks cannot verify Android queue recovery, background execution, notification controls, gallery visibility or playback. Those checks are deferred, not passed."</ID>
+    <ID>MaxLineLength:LibraryCatalog.kt:LibraryCatalog$fun</ID>
+    <ID>MaxLineLength:LibraryCatalogTest.kt:LibraryCatalogTest$private fun item</ID>
+    <ID>MaxLineLength:LibraryScreen.kt:"Delete removes only a file this app saved, after your confirmation. Files are chosen through Android, never a whole-device media scan."</ID>
+    <ID>MaxLineLength:MediaStoreLibrary.kt:MediaStoreLibrary$private fun legacyDirectory: File?</ID>
+    <ID>MaxLineLength:SelfTestRunnerTest.kt:SelfTestRunnerTest.FakeStorage$override suspend fun mediaStoreInsert: ProbeResult</ID>
+    <ID>MaxLineLength:SessionLogTest.kt:SessionLogTest$assertTrue(text.contains("stage=UI event=${action.name.lowercase(java.util.Locale.ROOT)} phase=CHOOSING qualityPixels=1080 enabled=false"))</ID>
+    <ID>MaxLineLength:SourceShortcuts.kt:"Opens the site in your browser. Copy or share a video link, then come back here. Android support is not yet verified for any site."</ID>
+    <ID>MaxLineLength:SourceShortcuts.kt:"Sites that need a private login (for example Instagram or Vimeo) may refuse anonymous access; in-app browser login is not part of this version."</ID>
+    <ID>MaxLineLength:TaskQueue.kt:"Forgetting a record does not delete a saved file or private download parts. Sensitive query links cannot be resumed from history."</ID>
+    <ID>MaxLineLength:TaskQueue.kt:"One explicit attempt at a time. Queued links survive restarts; interrupted attempts stay paused. Review always checks the site again before Download."</ID>
+    <ID>MaxLineLength:TaskQueue.kt:"Saving was interrupted. A completed file may already exist. After checking Downloads, you can explicitly start a new extraction; a second Download confirmation will still be required."</ID>
+    <ID>MaxLineLength:TaskRepository.kt:TaskRepository$TaskPhase.CHOOSING -&gt; to in setOf(TaskPhase.CHOOSING, TaskPhase.RESOLVING, TaskPhase.DOWNLOADING, TaskPhase.PAUSED, TaskPhase.FAILED, TaskPhase.CANCELED)</ID>
+    <ID>MaxLineLength:TaskRepository.kt:TaskRepository$savedName = savedName?.let(LogRedactor::redactLine)?.take(300)</ID>
+    <ID>MaxLineLength:TaskRepositoryTest.kt:TaskRepositoryTest$listOf("token=secret", "sig=secret", "Cookie=secret", "unknown=secret", "v=id&amp;po_token=secret", "v=id#secret")</ID>
+    <ID>MaxLineLength:VideoQuality.kt:VideoQualities$fun</ID>
+    <ID>MaxLineLength:VideoQuality.kt:VideoQualities$fun resolution: Int?</ID>
+    <ID>MaxLineLength:YoutubeDlEngine.kt:private fun JSONObject.optStringOrNull: String?</ID>
+    <ID>ReturnCount:BundledEngineInstaller.kt:BundledEngineInstaller$private fun matches: Boolean</ID>
+    <ID>ReturnCount:DownloadEvidence.kt:DownloadEvidence$@Synchronized fun accept</ID>
+    <ID>ReturnCount:DownloadEvidence.kt:DownloadEvidence$@Synchronized fun outputFiles: List&lt;File&gt;</ID>
+    <ID>ReturnCount:ErrorMapper.kt:ErrorMapper$fun classify: ErrorCode</ID>
+    <ID>ReturnCount:ForegroundAdmission.kt:ForegroundAdmission$fun cancel: Boolean</ID>
+    <ID>ReturnCount:ForegroundAdmission.kt:ForegroundAdmission$fun serviceStarted: Boolean</ID>
+    <ID>ReturnCount:FragmentPolicy.kt:FragmentPolicy$fun resolve: Int</ID>
+    <ID>ReturnCount:HomeController.kt:HomeController$fun download</ID>
+    <ID>ReturnCount:HomeController.kt:HomeController$fun editUrl</ID>
+    <ID>ReturnCount:HomeController.kt:HomeController$fun receiveShared</ID>
+    <ID>ReturnCount:HomeController.kt:HomeController$fun resolve</ID>
+    <ID>ReturnCount:HomeController.kt:HomeController$fun stageCurrentLink</ID>
+    <ID>ReturnCount:HomeController.kt:HomeController$private fun abandonChooser</ID>
+    <ID>ReturnCount:LibraryCatalog.kt:LibraryCatalog$fun formatDuration: String?</ID>
+    <ID>ReturnCount:LinkCanonicalizer.kt:LinkCanonicalizer$fun canonicalize: String</ID>
+    <ID>ReturnCount:LogRedactor.kt:LogRedactor$fun redactUrl: String</ID>
+    <ID>ReturnCount:MediaEntry.kt:MediaEntry$fun pasted: Input</ID>
+    <ID>ReturnCount:MediaEntry.kt:MediaEntry$fun shared: Input</ID>
+    <ID>ReturnCount:ReportContextFactory.kt:ReportContextFactory$private fun notificationsEnabled: Boolean</ID>
+    <ID>ReturnCount:StorageBudget.kt:StorageBudget$fun estimate: Long?</ID>
+    <ID>ReturnCount:TaskRepository.kt:TaskSources$fun persistable: String?</ID>
+    <ID>StringShouldBeRawString:DownloadEvidence.kt:DownloadEvidence.Companion$"^\\[info]\\s+\\S+: Downloading \\d+ format\\(s\\): (\\S+)\\s*$"</ID>
+    <ID>SwallowedException:ForegroundAdmission.kt:ForegroundAdmission$error: Exception</ID>
+    <ID>SwallowedException:HomeController.kt:HomeController$error: Exception</ID>
+    <ID>ThrowingExceptionFromFinally:BundledEngineInstaller.kt:BundledEngineInstaller$throw cleanup</ID>
+    <ID>ThrowingExceptionFromFinally:ForegroundTimeoutTest.kt:ForegroundTimeoutTest.&lt;no name provided&gt;$throw EngineFailure( DownloadError( ErrorCode.NO_SPACE, Stage.DOWNLOADING, detail = "Cookie: private-cleanup-secret", ), )</ID>
+    <ID>ThrowingExceptionFromFinally:ResolvedSnapshot.kt:ResolvedSnapshot$throw cleanupError</ID>
+    <ID>ThrowsCount:BundledEngineInstaller.kt:BundledEngineInstaller$fun install: BundleInstallResult</ID>
+    <ID>ThrowsCount:DownloadExecutor.kt:DownloadExecutor$fun perform: DownloadOutcome</ID>
+    <ID>ThrowsCount:ForegroundAdmission.kt:ForegroundAdmission$override suspend fun acquire: DownloadForeground.Lease</ID>
+    <ID>ThrowsCount:HomeController.kt:HomeController$fun download</ID>
+    <ID>ThrowsCount:ResolvedSnapshot.kt:ResolvedSnapshot$fun &lt;T&gt; withFile: T</ID>
+    <ID>TooGenericExceptionCaught:BundledEngineInstaller.kt:BundledEngineInstaller$error: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DownloadExecutor.kt:DownloadExecutor$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:ForegroundAdmission.kt:ForegroundAdmission$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:ForegroundAdmission.kt:ForegroundAdmission$error: Throwable</ID>
+    <ID>TooGenericExceptionCaught:HomeController.kt:HomeController$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:MainActivity.kt:MainActivity$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:PublicationFiles.kt:PublicationFiles$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:ResolvedSnapshot.kt:ResolvedSnapshot$error: Throwable</ID>
+    <ID>TooGenericExceptionCaught:SessionLog.kt:SessionLog$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:SharedSessionOwner.kt:SharedSessionOwner$error: Throwable</ID>
+    <ID>TooGenericExceptionCaught:YoutubeDlEngine.kt:YoutubeDlEngine$error: Exception</ID>
+    <ID>TooManyFunctions:HomeController.kt:HomeController</ID>
+    <ID>TooManyFunctions:MainActivity.kt:MainActivity : ComponentActivity</ID>
+    <ID>TooManyFunctions:RotatingLog.kt:RotatingLog</ID>
+    <ID>TooManyFunctions:YoutubeDlEngine.kt:YoutubeDlEngine : Engine</ID>
+  </CurrentIssues>
+</SmellBaseline>

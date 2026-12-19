@@ -38,14 +38,12 @@ object EngineInfoParser {
      * The library's `version(context)` returns the value wrapped in parentheses (`(2025.11.12)`), which the Phase 0
      * device report showed verbatim. Keep the number only.
      */
-    fun normalizeVersion(raw: String): String =
-        raw.trim().trim('(', ')').trim().removePrefix("v")
+    fun normalizeVersion(raw: String): String = raw.trim().trim('(', ')').trim().removePrefix("v")
 
     /** `ffmpeg 7.1 (setts), ffprobe 7.1` -> `7.1` for "ffmpeg". */
-    private fun toolVersion(exeLine: String, tool: String): String? =
-        Regex("""\b""" + Regex.escape(tool) + """\s+(\S+)""")
-            .find(exeLine)
-            ?.groupValues?.get(1)
-            ?.trimEnd(',')
-            ?.takeIf { it.isNotBlank() }
+    private fun toolVersion(exeLine: String, tool: String): String? = Regex("""\b""" + Regex.escape(tool) + """\s+(\S+)""")
+        .find(exeLine)
+        ?.groupValues?.get(1)
+        ?.trimEnd(',')
+        ?.takeIf { it.isNotBlank() }
 }

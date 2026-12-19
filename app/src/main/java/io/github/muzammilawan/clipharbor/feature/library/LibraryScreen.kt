@@ -77,12 +77,24 @@ fun LibraryScreen(
             singleLine = true,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = kind == null, onClick = { onKindChange(null) },
-                label = { Text("All") }, modifier = Modifier.weight(1f))
-            FilterChip(selected = kind == LibraryKind.VIDEO, onClick = { onKindChange(LibraryKind.VIDEO) },
-                label = { Text("Video") }, modifier = Modifier.weight(1f))
-            FilterChip(selected = kind == LibraryKind.AUDIO, onClick = { onKindChange(LibraryKind.AUDIO) },
-                label = { Text("Audio") }, modifier = Modifier.weight(1f))
+            FilterChip(
+                selected = kind == null,
+                onClick = { onKindChange(null) },
+                label = { Text("All") },
+                modifier = Modifier.weight(1f),
+            )
+            FilterChip(
+                selected = kind == LibraryKind.VIDEO,
+                onClick = { onKindChange(LibraryKind.VIDEO) },
+                label = { Text("Video") },
+                modifier = Modifier.weight(1f),
+            )
+            FilterChip(
+                selected = kind == LibraryKind.AUDIO,
+                onClick = { onKindChange(LibraryKind.AUDIO) },
+                label = { Text("Audio") },
+                modifier = Modifier.weight(1f),
+            )
         }
 
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -90,8 +102,11 @@ fun LibraryScreen(
 
         if (!loading && shown.isEmpty()) {
             Text(
-                if (query.isNotBlank() || kind != null) "No saved file matches this search or filter."
-                else "No saved files yet. Finished downloads appear here.",
+                if (query.isNotBlank() || kind != null) {
+                    "No saved file matches this search or filter."
+                } else {
+                    "No saved files yet. Finished downloads appear here."
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -118,7 +133,10 @@ fun LibraryScreen(
             title = { Text("Delete this file?") },
             text = { Text("\"${item.name}\" will be removed. This cannot be undone. Other apps' files are never touched.") },
             confirmButton = {
-                TextButton(onClick = { pendingDelete = null; onDelete(item) }) { Text("Delete file") }
+                TextButton(onClick = {
+                    pendingDelete = null
+                    onDelete(item)
+                }) { Text("Delete file") }
             },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Keep") } },
         )
@@ -126,13 +144,7 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun LibraryCard(
-    item: LibraryItem,
-    enabled: Boolean,
-    onOpen: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: () -> Unit,
-) {
+private fun LibraryCard(item: LibraryItem, enabled: Boolean, onOpen: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     val kind = LibraryCatalog.kindOf(item.mimeType)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,8 +155,11 @@ private fun LibraryCard(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(
-                        listOfNotNull(label(kind), LibraryCatalog.formatBytes(item.sizeBytes),
-                            LibraryCatalog.formatDuration(item.durationMs)).joinToString(" · "),
+                        listOfNotNull(
+                            label(kind),
+                            LibraryCatalog.formatBytes(item.sizeBytes),
+                            LibraryCatalog.formatDuration(item.durationMs),
+                        ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(item.location, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

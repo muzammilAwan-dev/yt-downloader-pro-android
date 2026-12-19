@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.room.Room
 import io.github.muzammilawan.clipharbor.core.DownloadError
 import io.github.muzammilawan.clipharbor.core.DownloadForeground
 import io.github.muzammilawan.clipharbor.core.Engine
@@ -19,7 +20,6 @@ import io.github.muzammilawan.clipharbor.diagnostics.NetworkProbe
 import io.github.muzammilawan.clipharbor.diagnostics.ReportContextFactory
 import io.github.muzammilawan.clipharbor.diagnostics.SelfTestRunner
 import io.github.muzammilawan.clipharbor.diagnostics.StorageProbe
-import io.github.muzammilawan.clipharbor.engine.YoutubeDlEngine
 import io.github.muzammilawan.clipharbor.download.DownloadService
 import io.github.muzammilawan.clipharbor.download.ForegroundAdmission
 import io.github.muzammilawan.clipharbor.download.NetworkStateReader
@@ -28,20 +28,20 @@ import io.github.muzammilawan.clipharbor.download.RoomTaskStore
 import io.github.muzammilawan.clipharbor.download.TaskDatabase
 import io.github.muzammilawan.clipharbor.download.TaskRepository
 import io.github.muzammilawan.clipharbor.download.TransferPreferences
-import androidx.room.Room
+import io.github.muzammilawan.clipharbor.engine.YoutubeDlEngine
 import io.github.muzammilawan.clipharbor.feature.home.HomeController
 import io.github.muzammilawan.clipharbor.feature.home.HomeObserver
 import io.github.muzammilawan.clipharbor.feature.home.PublishedMedia
 import io.github.muzammilawan.clipharbor.log.AppLogger
 import io.github.muzammilawan.clipharbor.log.DiagnosticReport
 import io.github.muzammilawan.clipharbor.log.RotatingLog
+import io.github.muzammilawan.clipharbor.publish.AndroidStorageSpace
 import io.github.muzammilawan.clipharbor.publish.MediaStorePublisher
 import io.github.muzammilawan.clipharbor.publish.MediaStoreSweep
-import io.github.muzammilawan.clipharbor.publish.AndroidStorageSpace
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** A process-wide database/recovery owner; session/native leases remain independent of Activity lifetime. */
 class YtdlpApplication : Application() {
@@ -52,14 +52,21 @@ class YtdlpApplication : Application() {
     private val engine: Engine by lazy { YoutubeDlEngine(this) }
     private val storage: StorageProbe by lazy { AndroidStorageProbe(this) }
     private val network: NetworkProbe by lazy { AndroidNetworkProbe() }
+
     // One flushed logger per process, so overlapping session cleanup cannot close a newer log writer.
     private val logger: AppLogger by lazy {
         AppLogger(this).also { log ->
-            log.startSession(DiagnosticReport.header(
-                ReportContextFactory.build(this, engine.info(), log.verbose, storage.freeSpaceMb()),
-            ))
-            log.event('I', "app_start", stage = "APP",
-                fields = mapOf("build" to BuildConfig.BUILD_TYPE, "version" to BuildConfig.VERSION_NAME))
+            log.startSession(
+                DiagnosticReport.header(
+                    ReportContextFactory.build(this, engine.info(), log.verbose, storage.freeSpaceMb()),
+                ),
+            )
+            log.event(
+                'I',
+                "app_start",
+                stage = "APP",
+                fields = mapOf("build" to BuildConfig.BUILD_TYPE, "version" to BuildConfig.VERSION_NAME),
+            )
         }
     }
 
@@ -74,27 +81,46 @@ class YtdlpApplication : Application() {
         ForegroundAdmission(retain = { task ->
             val attached = sessions.attach()
             object : ForegroundAdmission.Owner {
-                override fun timeout() { attached.value.home.onForegroundTimeout(task) {} }
-                override fun cancel() { attached.value.home.cancel() }
-                override fun close() { attached.close() }
+                override fun timeout() {
+                    attached.value.home.onForegroundTimeout(task) {}
+                }
+                override fun cancel() {
+                    attached.value.home.cancel()
+                }
+                override fun close() {
+                    attached.close()
+                }
             }
         }, start = { task ->
             ContextCompat.startForegroundService(this, DownloadService.intent(this, task))
         }, stopPending = { stopService(DownloadService.intent(this)) }, dispatch = { action -> main.post { action() } })
     }
 
-    internal fun foregroundEvent(event: String) { logger.event('I', event, stage = "FGS") }
+    internal fun foregroundEvent(event: String) {
+        logger.event('I', event, stage = "FGS")
+    }
 
     override fun onCreate() {
         super.onCreate()
         // One process-wide sweep before any task can publish; failures are logged, never retried in a loop.
         Thread({
             val result = runCatching { MediaStoreSweep(this).sweep() }.getOrNull()
-            if (result != null) logger.event('I', "startup_sweep", stage = "PUB", fields = mapOf(
-                "removedRows" to result.removedRows.toString(),
-                "removedStagingDirs" to result.removedStagingDirectories.toString(),
-                "failed" to result.failed.toString()))
-        }, "ytdlp-startup-sweep").apply { isDaemon = true; start() }
+            if (result != null) {
+                logger.event(
+                    'I',
+                    "startup_sweep",
+                    stage = "PUB",
+                    fields = mapOf(
+                        "removedRows" to result.removedRows.toString(),
+                        "removedStagingDirs" to result.removedStagingDirectories.toString(),
+                        "failed" to result.failed.toString(),
+                    ),
+                )
+            }
+        }, "ytdlp-startup-sweep").apply {
+            isDaemon = true
+            start()
+        }
     }
 }
 
@@ -115,33 +141,48 @@ class DownloadSession(
     private val networkState = NetworkStateReader(appContext)
     private val power = PowerStateReader(appContext)
     val diagnostics = DiagnosticsState()
+
     @Volatile private var closed = false
 
-    val home = HomeController(engine, scope, File(appContext.filesDir, "staging"), publish = { file ->
-        publishMedia(file, mimeTypeFor(file))
-    }, observer = object : HomeObserver {
-        override fun event(task: String?, stage: String, event: String, fields: Map<String, String>) {
-            if (closed) return
-            logger.event('I', event, task = task, stage = stage, fields = fields,
-                message = if (event == "engine_init") engine.info().headerLine() else null)
-        }
-        override fun failure(task: String?, error: DownloadError) {
-            if (!closed) logFailure(task, error)
-        }
-        override fun line(task: String, stage: String, line: String) {
-            if (closed) return
-            logger.write(RotatingLog.timestamp(System.currentTimeMillis()) +
-                " V task=$task stage=$stage event=ytdlp " + line)
-        }
-    }, foreground = foreground, publishAudio = { file, mime -> publishMedia(file, mime) }, queue = queue,
+    val home = HomeController(
+        engine, scope, File(appContext.filesDir, "staging"), publish = { file ->
+            publishMedia(file, mimeTypeFor(file))
+        },
+        observer = object : HomeObserver {
+            override fun event(task: String?, stage: String, event: String, fields: Map<String, String>) {
+                if (closed) return
+                logger.event(
+                    'I',
+                    event,
+                    task = task,
+                    stage = stage,
+                    fields = fields,
+                    message = if (event == "engine_init") engine.info().headerLine() else null,
+                )
+            }
+            override fun failure(task: String?, error: DownloadError) {
+                if (!closed) logFailure(task, error)
+            }
+            override fun line(task: String, stage: String, line: String) {
+                if (closed) return
+                logger.write(
+                    RotatingLog.timestamp(System.currentTimeMillis()) +
+                        " V task=$task stage=$stage event=ytdlp " + line,
+                )
+            }
+        },
+        foreground = foreground, publishAudio = { file, mime -> publishMedia(file, mime) }, queue = queue,
         storageSpace = AndroidStorageSpace(appContext)::read,
         constraints = transfer::constraints, networkState = networkState::read,
         fragments = {
             val powerState = power.read()
             FragmentPolicy.resolve(transfer.fragments(), powerState.powerSave, powerState.batteryPercent)
-        })
+        },
+    )
 
-    init { logger.event('I', "session_start", stage = "APP") }
+    init {
+        logger.event('I', "session_start", stage = "APP")
+    }
 
     suspend fun runSelfTest(taskId: String) {
         val state = diagnostics
@@ -158,8 +199,13 @@ class DownloadSession(
                 return
             }
             val report = runner.run((validated as? MediaEntry.Input.Link)?.url)
-            logger.event('I', "done", task = taskId, stage = "SELFTEST", fields = mapOf(
-                "failures" to report.failures.toString(), "ms" to (System.currentTimeMillis() - started).toString()))
+            logger.event(
+                'I',
+                "done",
+                task = taskId,
+                stage = "SELFTEST",
+                fields = mapOf("failures" to report.failures.toString(), "ms" to (System.currentTimeMillis() - started).toString()),
+            )
             state.report = report.reportText()
             state.status = report.summaryLine()
             state.engineLine = "engine: " + engine.info().headerLine()
@@ -177,22 +223,38 @@ class DownloadSession(
     }
 
     private fun logFailure(taskId: String?, error: DownloadError) {
-        logger.event('E', "fail", task = taskId, stage = error.stage.name, fields = buildMap {
-            put("code", error.code.name)
-            put("retryable", error.retryable.toString())
-            error.exitCode?.let { put("exit", it.toString()) }
-        }, message = error.detail)
+        logger.event(
+            'E',
+            "fail",
+            task = taskId,
+            stage = error.stage.name,
+            fields = buildMap {
+                put("code", error.code.name)
+                put("retryable", error.retryable.toString())
+                error.exitCode?.let { put("exit", it.toString()) }
+            },
+            message = error.detail,
+        )
         error.stderrTail.takeLast(200).forEach { line ->
-            logger.write(RotatingLog.timestamp(System.currentTimeMillis()) +
-                " E task=$taskId stage=${error.stage} event=ytdlp " + line)
+            logger.write(
+                RotatingLog.timestamp(System.currentTimeMillis()) +
+                    " E task=$taskId stage=${error.stage} event=ytdlp " + line,
+            )
         }
     }
 
     private suspend fun publishMedia(file: File, mime: String): PublishedMedia {
         val uri = withContext(Dispatchers.IO) { publisher.publish(file, mime).getOrThrow() }
-        return PublishedMedia(uri.toString(), file.name,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "Downloads/${AppInfo.DISPLAY_NAME}"
-            else "App-specific downloads (removed if the app is uninstalled)", mime)
+        return PublishedMedia(
+            uri.toString(),
+            file.name,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                "Downloads/${AppInfo.DISPLAY_NAME}"
+            } else {
+                "App-specific downloads (removed if the app is uninstalled)"
+            },
+            mime,
+        )
     }
 
     private fun mimeTypeFor(file: File): String = when (file.extension.lowercase()) {

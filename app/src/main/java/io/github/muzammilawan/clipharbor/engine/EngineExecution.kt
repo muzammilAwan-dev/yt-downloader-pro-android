@@ -1,8 +1,6 @@
 package io.github.muzammilawan.clipharbor.engine
 
 import io.github.muzammilawan.clipharbor.core.DownloadError
-import java.net.URI
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -10,17 +8,15 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import java.net.URI
+import java.util.UUID
 
 class EngineFailure(val error: DownloadError) : Exception(error.code.name) {
     fun describe(): String = error.logFields()
 }
 
 /** Original test seam around blocking execution. Commands and raw output must not be logged as objects. */
-internal class EngineCommand(
-    val urls: List<String>,
-    val options: List<Pair<String, String?>>,
-    val redirectErrorStream: Boolean = true,
-) {
+internal class EngineCommand(val urls: List<String>, val options: List<Pair<String, String?>>, val redirectErrorStream: Boolean = true) {
     override fun toString(): String = "EngineCommand(<private>)"
 }
 
@@ -66,6 +62,8 @@ internal class EngineExecution(private val destroy: (String) -> Unit) {
 
 internal fun requireHttpsSource(url: String) {
     val uri = URI(url)
-    require(url.length <= 8192 && url.none { it.isISOControl() } && uri.scheme.equals("https", ignoreCase = true) &&
-        !uri.host.isNullOrBlank() && uri.rawUserInfo == null) { "A full HTTPS link without credentials is required" }
+    require(
+        url.length <= 8192 && url.none { it.isISOControl() } && uri.scheme.equals("https", ignoreCase = true) &&
+            !uri.host.isNullOrBlank() && uri.rawUserInfo == null,
+    ) { "A full HTTPS link without credentials is required" }
 }

@@ -6,8 +6,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -68,20 +68,33 @@ class DownloadService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 manager.createNotificationChannel(NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_LOW))
             }
-            ServiceCompat.startForeground(this@DownloadService, NOTICE_ID, notification(task, null),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
+            ServiceCompat.startForeground(
+                this@DownloadService,
+                NOTICE_ID,
+                notification(task, null),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
+            )
             activeHost = this
         }
 
-        override fun progress(percent: Int) { refresh(percent) }
-        override fun publishing() { refresh(-1) }
-        override fun cancelling() { refresh(-2) }
+        override fun progress(percent: Int) {
+            refresh(percent)
+        }
+        override fun publishing() {
+            refresh(-1)
+        }
+        override fun cancelling() {
+            refresh(-2)
+        }
 
         private fun refresh(value: Int) {
             if (stopped || activeHost !== this || lastNotice == value) return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(this@DownloadService, Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED) return
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
             lastNotice = value
             getSystemService(NotificationManager::class.java).notify(NOTICE_ID, notification(task, value))
         }
@@ -91,25 +104,35 @@ class DownloadService : Service() {
             stopped = true
             // A late/previous host must not demote a newer task in this same Service instance.
             if (activeHost != null && activeHost !== this && activeHost?.stopped == false) return
-            try { ServiceCompat.stopForeground(this@DownloadService, ServiceCompat.STOP_FOREGROUND_REMOVE) }
-            finally { stopSelfResult(lastStartId) }
+            try {
+                ServiceCompat.stopForeground(this@DownloadService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            } finally {
+                stopSelfResult(lastStartId)
+            }
         }
     }
 
     private fun notification(task: String?, value: Int?): Notification {
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val open = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val saving = value == -1
         val cancelling = value == -2
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(AppInfo.DISPLAY_NAME)
-            .setContentText(when {
-                saving -> "Saving the finished file…"
-                cancelling -> "Canceling. Waiting for task cleanup…"
-                else -> "Downloading selected media…"
-            })
+            .setContentText(
+                when {
+                    saving -> "Saving the finished file…"
+                    cancelling -> "Canceling. Waiting for task cleanup…"
+                    else -> "Downloading selected media…"
+                },
+            )
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -119,9 +142,14 @@ class DownloadService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setProgress(100, value?.takeIf { it >= 0 } ?: 0, value == null || saving || cancelling)
         if (task != null && !saving && !cancelling) {
-            val cancel = PendingIntent.getBroadcast(this, 0, Intent(this, DownloadCancelReceiver::class.java).apply {
-                action = DownloadCancelAction.encode(task)
-            }, PendingIntent.FLAG_IMMUTABLE)
+            val cancel = PendingIntent.getBroadcast(
+                this,
+                0,
+                Intent(this, DownloadCancelReceiver::class.java).apply {
+                    action = DownloadCancelAction.encode(task)
+                },
+                PendingIntent.FLAG_IMMUTABLE,
+            )
             builder.addAction(0, "Cancel", cancel)
         }
         return builder.build()

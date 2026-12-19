@@ -5,12 +5,12 @@ import android.content.Context
 import android.os.Build
 import android.provider.MediaStore
 import io.github.muzammilawan.clipharbor.AppInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Real storage checks for the Diagnostics screen; the JVM tests use fakes with the same interface. */
 class AndroidStorageProbe(private val context: Context) : StorageProbe {

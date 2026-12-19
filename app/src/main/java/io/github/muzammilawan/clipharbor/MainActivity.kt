@@ -9,9 +9,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,9 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
-import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import io.github.muzammilawan.clipharbor.core.FragmentPolicy
@@ -90,8 +90,14 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         notificationRequestPending = false
         refreshNotificationAccess() // Re-read platform state, never resume/start a download from this callback.
-        if (::attachment.isInitialized) logger.event('I', "notification_permission_result", stage = "APP",
-            fields = mapOf("access" to notificationVisibility.name))
+        if (::attachment.isInitialized) {
+            logger.event(
+                'I',
+                "notification_permission_result",
+                stage = "APP",
+                fields = mapOf("access" to notificationVisibility.name),
+            )
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -137,19 +143,27 @@ class MainActivity : ComponentActivity() {
         val channelEnabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
             getSystemService(NotificationManager::class.java).getNotificationChannel(DownloadService.CHANNEL)?.importance !=
             NotificationManager.IMPORTANCE_NONE
-        notificationVisibility = notificationAccess(Build.VERSION.SDK_INT, permissionGranted,
-            NotificationManagerCompat.from(this).areNotificationsEnabled(), channelEnabled)
+        notificationVisibility = notificationAccess(
+            Build.VERSION.SDK_INT,
+            permissionGranted,
+            NotificationManagerCompat.from(this).areNotificationsEnabled(),
+            channelEnabled,
+        )
     }
 
     private fun requestNotifications() {
         logger.action(UserAction.ENABLE_NOTIFICATIONS, home.state.value.phase.name)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || notificationRequestPending ||
-            home.state.value.phase != HomePhase.CHOOSING || diagnostics.busy) return
+            home.state.value.phase != HomePhase.CHOOSING || diagnostics.busy
+        ) {
+            return
+        }
         refreshNotificationAccess()
         if (notificationVisibility != NotificationAccess.PERMISSION_REQUIRED) return
         notificationRequestPending = true
-        try { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        catch (_: Exception) {
+        try {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } catch (_: Exception) {
             notificationRequestPending = false
             logger.event('W', "notification_permission_unavailable", stage = "APP")
         }
@@ -213,18 +227,22 @@ class MainActivity : ComponentActivity() {
             },
             onDiagnostics = ::openDiagnostics,
             home = {
-                HomeScreen(state = ui, externalBusy = state.busy, onUrlChange = {
-                    logger.action(UserAction.EDIT_LINK, ui.phase.name)
-                    home.editUrl(it)
-                },
+                HomeScreen(
+                    state = ui, externalBusy = state.busy, onUrlChange = {
+                        logger.action(UserAction.EDIT_LINK, ui.phase.name)
+                        home.editUrl(it)
+                    },
                     notificationAccess = notificationVisibility, notificationRequestPending = notificationRequestPending,
                     onRequestNotifications = ::requestNotifications,
                     onPaste = {
                         logger.action(UserAction.PASTE_LINK, ui.phase.name)
                         val text = getSystemService(ClipboardManager::class.java)?.primaryClip
                             ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
-                        if (text != null) home.receiveShared(text.take(MediaEntry.MAX_INPUT_CHARS + 1).toString())
-                        else home.receiveShared("")
+                        if (text != null) {
+                            home.receiveShared(text.take(MediaEntry.MAX_INPUT_CHARS + 1).toString())
+                        } else {
+                            home.receiveShared("")
+                        }
                     },
                     onOpenSite = ::openSourceSite,
                     onResolve = {
@@ -280,8 +298,14 @@ class MainActivity : ComponentActivity() {
                         fragments = FragmentPolicy.sanitize(choice)
                         transferPreferences.setFragments(fragments)
                     },
-                    onCancelQueued = { logger.action(UserAction.CANCEL_QUEUED, ui.phase.name); home.cancelQueued() },
-                    onClearFinished = { logger.action(UserAction.CLEAR_FINISHED, ui.phase.name); home.clearFinished() },
+                    onCancelQueued = {
+                        logger.action(UserAction.CANCEL_QUEUED, ui.phase.name)
+                        home.cancelQueued()
+                    },
+                    onClearFinished = {
+                        logger.action(UserAction.CLEAR_FINISHED, ui.phase.name)
+                        home.clearFinished()
+                    },
                     onReview = { id, accepted -> if (!state.busy) home.reviewTask(id, accepted) },
                     onRemove = { id -> if (!state.busy) home.removeTask(id) },
                     onOpen = ::openSaved,
@@ -381,8 +405,15 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(Intent.ACTION_VIEW, site.homeUrl.toUri()))
             logger.event('I', "open_site_launched", stage = "UI", fields = mapOf("site" to site.id))
         }.onFailure {
-            logger.event('W', "open_site_failed", stage = "UI", fields = mapOf("site" to site.id,
-                "error" to it.javaClass.simpleName))
+            logger.event(
+                'W',
+                "open_site_failed",
+                stage = "UI",
+                fields = mapOf(
+                    "site" to site.id,
+                    "error" to it.javaClass.simpleName,
+                ),
+            )
         }
     }
 
@@ -398,9 +429,13 @@ class MainActivity : ComponentActivity() {
         logger.action(UserAction.SHARE_LINK_RECEIVED, home.state.value.phase.name)
         showDiagnostics = false
         destination = AppDestination.HOME
-        val text = if (intent.type == "text/plain") runCatching {
-            intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
-        }.getOrNull() else null
+        val text = if (intent.type == "text/plain") {
+            runCatching {
+                intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+            }.getOrNull()
+        } else {
+            null
+        }
         // Never read binary streams, grant URIs, automation extras or custom engine options.
         home.receiveShared(text?.take(MediaEntry.MAX_INPUT_CHARS + 1)?.toString().orEmpty())
     }
@@ -419,8 +454,10 @@ class MainActivity : ComponentActivity() {
         val parsed = uri.toUri()
         if (parsed.scheme != "content") return false
         return runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(parsed, mimeType)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            startActivity(
+                Intent(Intent.ACTION_VIEW).setDataAndType(parsed, mimeType)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+            )
             logger.event('I', "open_file_launched", stage = "UI")
             true
         }.getOrElse {
@@ -432,7 +469,9 @@ class MainActivity : ComponentActivity() {
     private fun shareLog(state: DiagnosticsState) {
         if (state.sharingLog) return
         val currentLogger = logger
-        val cutoff = try { currentLogger.captureShare(home.state.value.phase.name) } catch (_: Exception) {
+        val cutoff = try {
+            currentLogger.captureShare(home.state.value.phase.name)
+        } catch (_: Exception) {
             state.status = "Full session log is unavailable. Clear logs to start a fresh debugging timeline."
             return
         }

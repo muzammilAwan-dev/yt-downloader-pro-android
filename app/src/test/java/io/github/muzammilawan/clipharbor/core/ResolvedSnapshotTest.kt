@@ -1,8 +1,5 @@
 package io.github.muzammilawan.clipharbor.core
 
-import java.io.File
-import java.io.IOException
-import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -11,6 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 class ResolvedSnapshotTest {
     @get:Rule
@@ -140,7 +140,13 @@ class ResolvedSnapshotTest {
 
     @Test
     fun replayDiscardsOldMergedSelectionAndOutputButKeepsCatalogTransport() {
-        val formats = listOf(mapOf("format_id" to "18", "url" to "https://cdn.invalid/?sig=private", "http_headers" to mapOf("Referer" to url)))
+        val formats = listOf(
+            mapOf(
+                "format_id" to "18",
+                "url" to "https://cdn.invalid/?sig=private",
+                "http_headers" to mapOf("Referer" to url),
+            ),
+        )
         val root = mutableMapOf<String, Any>(
             "id" to "sample", "title" to "fixture", "webpage_url" to url, "formats" to formats,
             "requested_formats" to listOf("137", "140"), "requested_downloads" to listOf("137+140"),

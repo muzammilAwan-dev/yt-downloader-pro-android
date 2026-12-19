@@ -54,8 +54,11 @@ fun AppShell(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(AppInfo.DISPLAY_NAME, Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        AppInfo.DISPLAY_NAME,
+                        Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
                     OutlinedButton(onClick = onDiagnostics) { Text("Diagnostics") }
                 }
             },

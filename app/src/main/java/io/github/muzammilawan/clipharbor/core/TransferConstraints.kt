@@ -16,8 +16,10 @@ data class TransferConstraints(val wifiOnly: Boolean = false) {
     /** Null when the transfer may start; otherwise a user-facing explanation. */
     fun blockReason(state: NetworkState): String? = when {
         !state.connected -> "No network connection. Connect to the internet, then confirm Download again."
+
         wifiOnly && state.metered ->
             "Wi-Fi only is on and this connection is metered. Connect to Wi-Fi, or choose “Use mobile data” to allow this one download."
+
         else -> null
     }
 

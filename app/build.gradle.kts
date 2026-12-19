@@ -8,8 +8,9 @@ plugins {
 
 detekt {
     buildUponDefaultConfig = true
-    // Report only until slice P0-3 records a baseline, so the existing CI detekt step does not fail.
-    ignoreFailures = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    // Findings that existed on 2026-12-18 (slice P0-3). New findings fail the build.
+    baseline = file("detekt-baseline.xml")
 }
 
 // Robolectric would download its Android image at test run time. Resolving it through Gradle puts it in
@@ -18,6 +19,11 @@ val robolectricImage = configurations.create("robolectricImage") { isTransitive 
 val robolectricJars = tasks.register<Sync>("robolectricJars") {
     from(robolectricImage)
     into(layout.buildDirectory.dir("robolectric-jars"))
+}
+// Copies the host screenshots to the evidence folder for owner review (run after testDebugUnitTest).
+tasks.register<Sync>("screenEvidence") {
+    from(layout.buildDirectory.dir("screens"))
+    into(rootProject.layout.projectDirectory.dir("docs/evidence/screens"))
 }
 tasks.withType<Test>().configureEach {
     dependsOn(robolectricJars)

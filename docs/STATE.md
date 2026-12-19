@@ -15,17 +15,17 @@ Process (Claude web chat): `docs/WORKFLOW-CLAUDE-WEB.md`. Decisions DR-000..009:
 - Phase 2A shell (Home / Downloads / Library, link canonicalisation): host-tested; screenshots and device NOT PASSED. `docs/evidence/phase2a-delivery.md`.
 - Phase 2B (partial): Wi-Fi-only + `ACCESS_NETWORK_STATE`, startup sweep of `IS_PENDING`/staging, batch queue actions, `-N` setting, capped retry backoff.
   Host-tested; measurement table and stamped APK still missing.
-- Last host checks: sandbox 17 Dec `testDebugUnitTest` BUILD SUCCESSFUL, 379 tests, 0 failures, 0 skipped; owner PC 17 Nov lint 0 errors / 7 warnings (not re-run).
+- Last host checks: sandbox 18 Dec `spotlessCheck detekt testDebugUnitTest` BUILD SUCCESSFUL, 400 tests, 0 failures, 0 skipped; owner PC 18 Dec `lintDebug assembleRelease` BUILD SUCCESSFUL.
 - Device evidence that exists: engine run and saves on Android 10 (`docs/evidence/phase1-owner-feedback.md`, `engine-refresh-2026.10.26.md`).
   Earlier `6bb477b` failed with media 403s after backgrounding (`foreground-6bb477b.md`); the engine refresh is not a proven general fix.
 
-## Current phase: P0 Foundations (see `docs/phases/P0.md`)
-- Zip 1 delivered 17 Dec: P0-0 sandbox baseline (379 tests, 0 failures), P0-7 ADR 0002, P0-5 R8 + keep rules (sandbox R8 and unsigned `assembleRelease` succeed; launch untested), and the **dependency wave** (AGP 9.5.3, Gradle 9.9.4, Spotless, detekt, Robolectric/Roborazzi, Actions by SHA). The wave is NOT verified: the toolchain parts lack these deps.
-- Next (owner): `tools\sandbox\prefetch-toolchain.bat -ExtraTasks spotlessCheck,detekt`, upload the new parts, start P0b. P0b: verify P0-6, P0-3 (format + detekt baseline), P0-4 (screenshot tests).
+## Current phase: P0 complete (18 Dec); next P1 device gate (`check_repo.py --next`: P1-1 doc, P2-5/P2-6 notes)
+- P0 exit gate met: sandbox 400 tests (379 + 21 screenshots), 0 failures; owner PC `lintDebug assembleRelease` OK; Spotless + detekt gates in CI; R8 keep rules; ADR 0002. Only a minified-build launch is untested (device-backlog row).
+- Toolchain parts: 57, generated 18 Dec with `-ExtraTasks spotlessCheck,detekt`. Sandbox has ~3 GB RAM; `setup.sh` limits the daemon. Screenshots: `docs/evidence/screens/`.
 - Open owner decision: Compose BOM 2026.11.01 reportedly needs compileSdk 37.1+; kept at 2026.09.00 (R84).
 - Owner-requested core flow: share from any app -> quick sheet -> background download with progress notification = phase P3b (`docs/17-UX-SPEC.md`, `docs/phases/P3b.md`).
 - Device tests are batched: one session T1 after P3b (workflow doc §7). Backlog: `docs/evidence/device-backlog.md`.
-- After P0: P1 device gate (owner), P2 engine resilience, P3 reliability finish, P4 multi-site, P5 release, P6 media tools, P7 self-update, P8 1.0.
+- Then: P2 engine resilience, P3 reliability finish, P3b share sheet, P4 multi-site, P5 release, P6 media tools, P7 self-update, P8 1.0.
 
 ## Open owner checks (cannot be automated; list lives in P1)
 Sound on new files, second preset, long download backgrounded/locked, Cancel cleanup, process kill, low space, share targets, Gallery/Files visibility,

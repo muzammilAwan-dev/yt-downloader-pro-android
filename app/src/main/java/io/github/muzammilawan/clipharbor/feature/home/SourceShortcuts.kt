@@ -36,13 +36,18 @@ fun SourceShortcuts(onOpenSite: (SiteShortcut) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Supported sources", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            Text("Opens the site in your browser. Copy or share a video link, then come back here. Android support is not yet verified for any site.",
-                style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Opens the site in your browser. Copy or share a video link, then come back here. Android support is not yet verified for any site.",
+                style = MaterialTheme.typography.bodySmall,
+            )
             SiteCatalog.sites.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { site ->
-                        OutlinedButton(onClick = { onOpenSite(site) }, modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                        OutlinedButton(
+                            onClick = { onOpenSite(site) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        ) {
                             Text(site.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -63,7 +68,9 @@ fun SourceShortcuts(onOpenSite: (SiteShortcut) -> Unit) {
                     Text("1. Open the site and find the video you want.")
                     Text("2. Use the site's Share button and choose YTDLP, or Copy link and paste it on Home.")
                     Text("3. Review the link, choose a format and confirm. Nothing downloads until you tap Download.")
-                    Text("Sites that need a private login (for example Instagram or Vimeo) may refuse anonymous access; in-app browser login is not part of this version.")
+                    Text(
+                        "Sites that need a private login (for example Instagram or Vimeo) may refuse anonymous access; in-app browser login is not part of this version.",
+                    )
                 }
             },
             confirmButton = { TextButton(onClick = { help = false }) { Text("Got it") } },

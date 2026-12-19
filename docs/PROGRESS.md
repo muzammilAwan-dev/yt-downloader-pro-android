@@ -29,3 +29,9 @@ Older history (to 29 Nov 2026, 123 KB): `docs/archive/PROGRESS-to-2026-11-29.md`
 - P0-7: `docs/decisions/0002-state-holder.md`: keep `HomeController` (it is process-scoped, not Activity-scoped).
 - Dependency wave (config only, UNVERIFIED offline): AGP 9.5.3, Gradle 9.9.4 + checksum, Spotless, detekt (report-only), Robolectric/Roborazzi/Compose UI test deps, Actions pinned by SHA (R84). Build wiring checked with `--dry-run` on a copy without the two new plugins. Compose BOM not bumped (R84).
 - features.json: P0-0 and P0-7 `host_green`; P0-3/4/5/6 stay `todo`.
+
+## 2026-12-18 P0 zip 2 (P0b): P0-3, P0-4, P0-5, P0-6 host_green; P0 exit gate met
+- P0-6: sandbox 379 tests on AGP 9.5.3 / Gradle 9.9.4; owner PC `lintDebug assembleRelease` BUILD SUCCESSFUL (P0-5 confirmed too). Compose BOM stays 2026.09.00 (R84 conflict still open).
+- P0-3: Spotless (86 files reformatted, `lineEndings = UNIX`), detekt gate with config + baseline (227 entries); CI step `spotlessCheck detekt`. 379 tests unchanged.
+- P0-4: screenshot harness, 21 PNGs in `docs/evidence/screens/` (`./gradlew testDebugUnitTest screenEvidence`). 400 tests, 0 failures.
+- Sandbox: `setup.sh` now limits the Gradle daemon to 1.1 GB (3 GB sandbox). Not done: lint in the sandbox, device checks.

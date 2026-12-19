@@ -35,7 +35,11 @@ class StorageBudgetTest {
         val plan = VideoQualities.plan(formats, VideoQuality.P1080)!!
         assertEquals(12L, StorageBudget.estimate(formats, plan))
         assertNull(StorageBudget.estimate(listOf(video, audio.copy(approxBytes = null)), plan))
-        assertNull(StorageBudget.estimate(formats + video.copy(formatId = "extra", approxBytes = null),
-            VideoQualities.plan(formats + video.copy(formatId = "extra", approxBytes = null), VideoQuality.P1080)!!))
+        assertNull(
+            StorageBudget.estimate(
+                formats + video.copy(formatId = "extra", approxBytes = null),
+                VideoQualities.plan(formats + video.copy(formatId = "extra", approxBytes = null), VideoQuality.P1080)!!,
+            ),
+        )
     }
 }

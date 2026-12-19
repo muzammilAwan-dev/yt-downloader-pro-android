@@ -9,8 +9,12 @@ import org.junit.Test
 class HomeStateTest {
     private val video = QualityChoice(VideoQuality.P720, 1280, 720)
     private val audio = AudioChoice("140", "m4a", "mp4a.40.2", null)
-    private val choosing = HomeState(phase = HomePhase.CHOOSING, engineReady = true,
-        qualities = listOf(video, QualityChoice(VideoQuality.P2160)), audioChoices = listOf(audio))
+    private val choosing = HomeState(
+        phase = HomePhase.CHOOSING,
+        engineReady = true,
+        qualities = listOf(video, QualityChoice(VideoQuality.P2160)),
+        audioChoices = listOf(audio),
+    )
 
     @Test fun validVideoAndAudioUseDistinctExplicitDownloadLabels() {
         val videoState = choosing.copy(selectedQuality = VideoQuality.P720)

@@ -26,10 +26,12 @@ object PublicationFiles {
             check(target.createNewFile()) { "Cannot reserve unique publication file" }
         }
         try {
-            source.inputStream().use { input -> target.outputStream().use { output ->
-                check(input.copyTo(output) == source.length()) { "Publication copy is incomplete" }
-                output.flush()
-            } }
+            source.inputStream().use { input ->
+                target.outputStream().use { output ->
+                    check(input.copyTo(output) == source.length()) { "Publication copy is incomplete" }
+                    output.flush()
+                }
+            }
             return target
         } catch (error: Exception) {
             target.delete()

@@ -18,8 +18,14 @@ class RetryPolicyTest {
     }
 
     @Test fun futileFailuresNeverWaitAndNeverOfferARetry() {
-        listOf(ErrorCode.AGE_OR_BOT_GATE, ErrorCode.LOGIN_REQUIRED, ErrorCode.GEO_BLOCKED,
-            ErrorCode.UNAVAILABLE, ErrorCode.JS_RUNTIME_MISSING, ErrorCode.CANCELED).forEach { code ->
+        listOf(
+            ErrorCode.AGE_OR_BOT_GATE,
+            ErrorCode.LOGIN_REQUIRED,
+            ErrorCode.GEO_BLOCKED,
+            ErrorCode.UNAVAILABLE,
+            ErrorCode.JS_RUNTIME_MISSING,
+            ErrorCode.CANCELED,
+        ).forEach { code ->
             assertFalse(code.name, RetryPolicy.permits(code))
             assertEquals(code.name, 0L, RetryPolicy.waitMs(code, 3))
             assertFalse(code.name, RetryPolicy.stillWaiting(code, 3, 0, 0))
@@ -28,13 +34,23 @@ class RetryPolicyTest {
 
     @Test fun unsupportedActionsInTheContractAreNotRetriedEither() {
         // MERGE_FAILED/POST_PROCESS_FAILED keep private parts; the contract offers no fresh resolve, so no wait.
-        listOf(ErrorCode.MERGE_FAILED, ErrorCode.POST_PROCESS_FAILED, ErrorCode.STORAGE_PERMISSION_LOST,
-            ErrorCode.ENGINE_OUTDATED).forEach { code ->
+        listOf(
+            ErrorCode.MERGE_FAILED,
+            ErrorCode.POST_PROCESS_FAILED,
+            ErrorCode.STORAGE_PERMISSION_LOST,
+            ErrorCode.ENGINE_OUTDATED,
+        ).forEach { code ->
             assertFalse(code.name, RetryPolicy.permits(code))
             assertEquals(code.name, 0L, RetryPolicy.waitMs(code, 2))
         }
-        listOf(ErrorCode.HTTP_403_ON_MEDIA, ErrorCode.NO_SPACE, ErrorCode.NETWORK_OFFLINE,
-            ErrorCode.RESOLVE_TIMEOUT, ErrorCode.NETWORK_TIMEOUT, ErrorCode.FGS_TIMEOUT).forEach { code ->
+        listOf(
+            ErrorCode.HTTP_403_ON_MEDIA,
+            ErrorCode.NO_SPACE,
+            ErrorCode.NETWORK_OFFLINE,
+            ErrorCode.RESOLVE_TIMEOUT,
+            ErrorCode.NETWORK_TIMEOUT,
+            ErrorCode.FGS_TIMEOUT,
+        ).forEach { code ->
             assertTrue(code.name, RetryPolicy.permits(code))
         }
         // Only transient conditions wait; a fixed storage or expired-media problem is retried immediately.

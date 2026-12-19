@@ -51,7 +51,11 @@ class MediaStoreLibrary(private val context: Context) {
         val arguments = arrayOf("${MediaStorePublisher.RELATIVE_PATH}%")
         val order = "${MediaStore.MediaColumns.DATE_ADDED} DESC"
         return context.contentResolver.query(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI, projection, selection, arguments, order,
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            arguments,
+            order,
         )?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
             val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
@@ -63,17 +67,20 @@ class MediaStoreLibrary(private val context: Context) {
             buildList {
                 while (cursor.moveToNext()) {
                     val uri = ContentUris.withAppendedId(
-                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, cursor.getLong(idColumn),
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        cursor.getLong(idColumn),
                     )
-                    add(LibraryItem(
-                        uri = uri.toString(),
-                        name = cursor.getString(nameColumn) ?: "Saved media",
-                        mimeType = cursor.getString(mimeColumn) ?: "application/octet-stream",
-                        sizeBytes = cursor.getLong(sizeColumn),
-                        addedAt = cursor.getLong(addedColumn),
-                        location = cursor.getString(pathColumn) ?: MediaStorePublisher.RELATIVE_PATH,
-                        durationMs = durationColumn.takeIf { it >= 0 && !cursor.isNull(it) }?.let(cursor::getLong),
-                    ))
+                    add(
+                        LibraryItem(
+                            uri = uri.toString(),
+                            name = cursor.getString(nameColumn) ?: "Saved media",
+                            mimeType = cursor.getString(mimeColumn) ?: "application/octet-stream",
+                            sizeBytes = cursor.getLong(sizeColumn),
+                            addedAt = cursor.getLong(addedColumn),
+                            location = cursor.getString(pathColumn) ?: MediaStorePublisher.RELATIVE_PATH,
+                            durationMs = durationColumn.takeIf { it >= 0 && !cursor.isNull(it) }?.let(cursor::getLong),
+                        ),
+                    )
                 }
             }
         }.orEmpty()
@@ -101,8 +108,7 @@ class MediaStoreLibrary(private val context: Context) {
             .orEmpty()
     }
 
-    private fun legacyDirectory(): File? =
-        File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, AppInfo.DISPLAY_NAME)
+    private fun legacyDirectory(): File? = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, AppInfo.DISPLAY_NAME)
 
     private fun mimeFor(file: File): String {
         val extension = file.extension.lowercase()

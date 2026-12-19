@@ -1,9 +1,9 @@
 package io.github.muzammilawan.clipharbor.publish
 
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 class PublicationProviderTest {
     @Test fun legacyProviderRootsAreNarrowAndExcludeStagingReplayAndBroadPaths() {

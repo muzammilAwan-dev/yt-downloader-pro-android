@@ -45,6 +45,5 @@ object OrphanSweep {
     }
 
     /** Accepts `Download/YTDLP` or `Download/YTDLP/...`, never a sibling like `Download/YTDLP-extra`. */
-    private fun inOwnFolder(path: String): Boolean =
-        path == OWN_FOLDER_PREFIX || path.startsWith("$OWN_FOLDER_PREFIX/")
+    private fun inOwnFolder(path: String): Boolean = path == OWN_FOLDER_PREFIX || path.startsWith("$OWN_FOLDER_PREFIX/")
 }

@@ -22,7 +22,9 @@ object MediaEntry {
             uri == null || !uri.scheme.equals("https", ignoreCase = true) ||
             uri.host.isNullOrBlank() || uri.rawUserInfo != null ||
             (uri.port != -1 && uri.port !in 1..65535)
-        ) return Input.Invalid("Use one full HTTPS link without account credentials or options.")
+        ) {
+            return Input.Invalid("Use one full HTTPS link without account credentials or options.")
+        }
         return Input.Link(LinkCanonicalizer.canonicalize(url))
     }
 

@@ -79,11 +79,8 @@ jobs:
       - name: Unit tests and Android lint
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug --stacktrace
 
-      - name: Static analysis (only if detekt or ktlint is configured)
-        run: |
-          ./gradlew --no-daemon -q tasks --all > "$RUNNER_TEMP/tasks.txt"
-          if grep -qE '^detekt( |$)' "$RUNNER_TEMP/tasks.txt"; then ./gradlew --no-daemon detekt; fi
-          if grep -qE '^ktlintCheck( |$)' "$RUNNER_TEMP/tasks.txt"; then ./gradlew --no-daemon ktlintCheck; fi
+      - name: Format and static analysis
+        run: ./gradlew --no-daemon spotlessCheck detekt
 
       - name: Upload diagnostic reports (failures only)
         if: failure()

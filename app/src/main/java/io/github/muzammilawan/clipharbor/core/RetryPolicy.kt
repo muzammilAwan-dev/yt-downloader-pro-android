@@ -55,7 +55,9 @@ object RetryPolicy {
     }
 
     /** Honest label: every attempt starts from a fresh staging directory, so no partial file is continued. */
-    fun retryLabel(consecutiveFailures: Int): String =
-        if (consecutiveFailures >= MAX_CONSECUTIVE) "Retry (starts from the beginning)"
-        else "Retry ${consecutiveFailures.coerceAtLeast(1)} of $MAX_CONSECUTIVE (starts from the beginning)"
+    fun retryLabel(consecutiveFailures: Int): String = if (consecutiveFailures >= MAX_CONSECUTIVE) {
+        "Retry (starts from the beginning)"
+    } else {
+        "Retry ${consecutiveFailures.coerceAtLeast(1)} of $MAX_CONSECUTIVE (starts from the beginning)"
+    }
 }

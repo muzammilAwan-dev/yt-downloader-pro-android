@@ -14,7 +14,8 @@ class MediaEntryTest {
     }
 
     @Test fun rejectsUnsafeOrMalformedPastedInput() {
-        listOf("", "http://example.invalid/a", "file:///a", "javascript:alert(1)",
+        listOf(
+            "", "http://example.invalid/a", "file:///a", "javascript:alert(1)",
             "https:///a", "https://user:password@example.invalid/a", "https://example.invalid:0/a",
             "https://example.invalid:65536/a", "https://example.invalid/a --exec bad",
             "https://example.invalid/a\nb", "https://example.invalid/a\\b", "https://example.invalid/%zz",
@@ -28,8 +29,12 @@ class MediaEntryTest {
     }
 
     @Test fun rejectsAmbiguousUnsupportedAndOversizedShares() {
-        listOf("No link", "http://example.invalid/a", "https://example.invalid/a https://example.invalid/b",
-            "https://example.invalid/a http://example.invalid/b", "https://example.invalid/a\u0000",
+        listOf(
+            "No link",
+            "http://example.invalid/a",
+            "https://example.invalid/a https://example.invalid/b",
+            "https://example.invalid/a http://example.invalid/b",
+            "https://example.invalid/a\u0000",
             "https://example.invalid/a" + "x".repeat(8192),
         ).forEach { assertTrue(MediaEntry.shared(it) is MediaEntry.Input.Invalid) }
     }

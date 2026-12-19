@@ -1,5 +1,9 @@
 package io.github.muzammilawan.clipharbor.engine
 
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -15,10 +19,6 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
-import org.junit.Assert.*
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 class BundledEngineInstallerTest {
     @get:Rule val temporary = TemporaryFolder()
@@ -47,8 +47,10 @@ class BundledEngineInstallerTest {
     @Test fun cleanInstallCreatesDirectoryAndLeavesOnlyVerifiedEngine() {
         val destination = File(temporary.root, "new/engine/yt-dlp")
         val large = ByteArray(32 * 1024 + 37) { (it % 251).toByte() }
-        assertEquals(BundleInstallResult.INSTALLED,
-            installer().install(destination, sha256(large).uppercase(), large.size.toLong()) { large.inputStream() })
+        assertEquals(
+            BundleInstallResult.INSTALLED,
+            installer().install(destination, sha256(large).uppercase(), large.size.toLong()) { large.inputStream() },
+        )
         assertArrayEquals(large, destination.readBytes())
         assertEquals(listOf("yt-dlp"), destination.parentFile!!.listFiles()!!.map { it.name })
     }
@@ -68,7 +70,10 @@ class BundledEngineInstallerTest {
                 promotions++
                 atomicMove(staged, target)
             },
-            sync = { it.fd.sync(); synced = true },
+            sync = {
+                it.fd.sync()
+                synced = true
+            },
         )
         assertEquals(BundleInstallResult.INSTALLED, install(destination, installer))
         assertEquals(1, promotions)
@@ -139,7 +144,9 @@ class BundledEngineInstallerTest {
                 bundle.copyInto(bytes, offset, 0, 3)
                 return 3
             }
-            override fun close() { closed = true }
+            override fun close() {
+                closed = true
+            }
         }
         assertThrows(IOException::class.java) { install(destination) { source } }
         assertTrue(closed)
@@ -149,7 +156,7 @@ class BundledEngineInstallerTest {
     @Test fun sourceCloseFailureCannotPromoteEngine() {
         val destination = destination().apply { writeBytes(old) }
         val source = object : ByteArrayInputStream(bundle) {
-            override fun close() { throw IOException("synthetic close failure") }
+            override fun close(): Unit = throw IOException("synthetic close failure")
         }
         assertThrows(IOException::class.java) { install(destination) { source } }
         assertOnlyDestination(destination)
@@ -225,7 +232,10 @@ class BundledEngineInstallerTest {
         onWorker {
             val installer = installer(
                 promote = { _, _ -> fail("Interrupted promotion") },
-                sync = { it.fd.sync(); Thread.currentThread().interrupt() },
+                sync = {
+                    it.fd.sync()
+                    Thread.currentThread().interrupt()
+                },
             )
             assertThrows(InterruptedIOException::class.java) { install(destination, installer) }
             assertTrue(Thread.currentThread().isInterrupted)
@@ -252,7 +262,10 @@ class BundledEngineInstallerTest {
             assertTrue(opened.await(5, TimeUnit.SECONDS))
             val second = executor.submit<BundleInstallResult> {
                 secondStarted.countDown()
-                install(destination, installer()) { calls.incrementAndGet(); bundle.inputStream() }
+                install(destination, installer()) {
+                    calls.incrementAndGet()
+                    bundle.inputStream()
+                }
             }
             assertTrue(secondStarted.await(5, TimeUnit.SECONDS))
             assertThrows(TimeoutException::class.java) { second.get(100, TimeUnit.MILLISECONDS) }
@@ -295,10 +308,21 @@ class BundledEngineInstallerTest {
     }
 
     private fun onWorker(block: () -> Unit) {
-        val task = FutureTask<Unit> { try { block() } finally { Thread.interrupted() } }
+        val task = FutureTask<Unit> {
+            try {
+                block()
+            } finally {
+                Thread.interrupted()
+            }
+        }
         val worker = Thread(task)
         worker.start()
-        try { task.get(5, TimeUnit.SECONDS) } finally { worker.interrupt(); worker.join(5_000) }
+        try {
+            task.get(5, TimeUnit.SECONDS)
+        } finally {
+            worker.interrupt()
+            worker.join(5_000)
+        }
         assertFalse(worker.isAlive)
     }
 

@@ -132,24 +132,21 @@ class RotatingLog(
         others.drop(allowedOthers).forEach { runCatching { it.delete() } }
     }
 
-    private fun dayStamp(millis: Long): String =
-        SimpleDateFormat("yyyyMMdd", Locale.US)
-            .apply { timeZone = TimeZone.getTimeZone("UTC") }
-            .format(Date(millis))
+    private fun dayStamp(millis: Long): String = SimpleDateFormat("yyyyMMdd", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .format(Date(millis))
 
-    private fun timeStamp(millis: Long): String =
-        SimpleDateFormat("HHmmss", Locale.US)
-            .apply { timeZone = TimeZone.getTimeZone("UTC") }
-            .format(Date(millis))
+    private fun timeStamp(millis: Long): String = SimpleDateFormat("HHmmss", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .format(Date(millis))
 
     companion object {
         const val DEFAULT_MAX_BYTES: Long = 2L * 1024 * 1024
         const val DEFAULT_MAX_FILES: Int = 5
         const val FILE_PREFIX: String = "app"
 
-        fun timestamp(millis: Long): String =
-            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
-                .apply { timeZone = TimeZone.getTimeZone("UTC") }
-                .format(Date(millis))
+        fun timestamp(millis: Long): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date(millis))
     }
 }

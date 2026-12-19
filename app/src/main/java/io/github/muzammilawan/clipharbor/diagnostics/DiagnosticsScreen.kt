@@ -82,14 +82,19 @@ fun DiagnosticsScreen(
             Button(onClick = onRunSelfTest, enabled = !state.busy && !externalBusy) { Text("Run self-test") }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Share exports the full redacted session through your tap, not just the preview below. Clear logs starts a new timeline.",
-                style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Share exports the full redacted session through your tap, not just the preview below. Clear logs starts a new timeline.",
+                style = MaterialTheme.typography.bodySmall,
+            )
             OutlinedButton(onClick = onShareLog, enabled = !state.sharingLog, modifier = Modifier.fillMaxWidth()) {
                 Text(if (state.sharingLog) "Preparing session log…" else "Share session log")
             }
             OutlinedButton(onClick = onCopySummary, modifier = Modifier.fillMaxWidth()) { Text("Copy summary") }
-            OutlinedButton(onClick = onClearLogs, enabled = !state.busy && !externalBusy && !state.sharingLog,
-                modifier = Modifier.fillMaxWidth()) { Text("Clear logs") }
+            OutlinedButton(
+                onClick = onClearLogs,
+                enabled = !state.busy && !externalBusy && !state.sharingLog,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Clear logs") }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Switch(checked = state.verbose, onCheckedChange = onVerboseChange)

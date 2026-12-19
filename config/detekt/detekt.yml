@@ -1,0 +1,19 @@
+# detekt 2 (alpha) config, layered on the defaults (buildUponDefaultConfig).
+# Pre-existing findings that remain are recorded in app/detekt-baseline.xml; CI fails only on new ones.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+style:
+  MaxLineLength:
+    maxLineLength: 140
+    excludeCommentStatements: true
+  MagicNumber:
+    excludes: ['**/test/**']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+    ignoreNamedArgument: true
+  WildcardImport:
+    excludes: ['**/test/**']
+  StringShouldBeRawString:
+    excludes: ['**/test/**']

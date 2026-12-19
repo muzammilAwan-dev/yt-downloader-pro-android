@@ -1,18 +1,18 @@
 package io.github.muzammilawan.clipharbor.download
 
-import io.github.muzammilawan.clipharbor.core.DownloadForeground
 import io.github.muzammilawan.clipharbor.core.DownloadError
+import io.github.muzammilawan.clipharbor.core.DownloadForeground
 import io.github.muzammilawan.clipharbor.core.ErrorCode
 import io.github.muzammilawan.clipharbor.core.Stage
 import io.github.muzammilawan.clipharbor.engine.EngineFailure
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * One-task, process-local promotion handshake. Acquire/service callbacks run on Android main.
@@ -27,7 +27,9 @@ class ForegroundAdmission(
     private val dispatch: (() -> Unit) -> Unit,
     private val admissionTimeoutMs: Long = 4_000,
 ) : DownloadForeground {
-    init { require(admissionTimeoutMs > 0) }
+    init {
+        require(admissionTimeoutMs > 0)
+    }
 
     interface Owner {
         fun timeout()
@@ -47,10 +49,19 @@ class ForegroundAdmission(
     fun cancel(taskId: String?): Boolean {
         val record = current ?: return false
         if (record.task != taskId || record.host == null || !record.open.get() || !record.job.isActive ||
-            record.publishing.get() || record.timedOut || record.cancelRequested) return false
+            record.publishing.get() || record.timedOut || record.cancelRequested
+        ) {
+            return false
+        }
         record.cancelRequested = true
-        try { record.host?.cancelling() } catch (_: Exception) { /* Optional notification refresh. */ }
-        try { record.owner.cancel() } finally { record.job.cancel() }
+        try {
+            record.host?.cancelling()
+        } catch (_: Exception) { /* Optional notification refresh. */ }
+        try {
+            record.owner.cancel()
+        } finally {
+            record.job.cancel()
+        }
         return true
     }
 
@@ -62,11 +73,16 @@ class ForegroundAdmission(
         current = record
         try {
             currentCoroutineContext().ensureActive()
-            try { start(taskId) } catch (error: Exception) {
+            try {
+                start(taskId)
+            } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
                 throw unavailable()
             }
-            val promoted = withTimeoutOrNull(admissionTimeoutMs) { record.ready.await(); true } ?: false
+            val promoted = withTimeoutOrNull(admissionTimeoutMs) {
+                record.ready.await()
+                true
+            } ?: false
             if (!promoted) throw unavailable()
             currentCoroutineContext().ensureActive()
             return record
@@ -88,7 +104,9 @@ class ForegroundAdmission(
             host.stop()
             return false
         }
-        try { host.promote() } catch (error: Exception) {
+        try {
+            host.promote()
+        } catch (error: Exception) {
             host.stop()
             if (record?.open?.get() == true && record.task == taskId) {
                 record.ready.completeExceptionally(unavailable())
@@ -111,17 +129,28 @@ class ForegroundAdmission(
     }
 
     fun timedOut(host: Host, stop: () -> Unit) {
-        try { stop() } finally {
+        try {
+            stop()
+        } finally {
             val record = current
             if (record?.host === host && record.open.get() && !record.timedOut && !record.cancelRequested) {
                 record.timedOut = true
-                try { record.owner.timeout() } finally { record.job.cancel() }
+                try {
+                    record.owner.timeout()
+                } finally {
+                    record.job.cancel()
+                }
             }
         }
     }
 
-    private fun unavailable() = EngineFailure(DownloadError(ErrorCode.UNAVAILABLE, Stage.DOWNLOADING,
-        detail = "Foreground service admission failed. Find formats again to make a new attempt."))
+    private fun unavailable() = EngineFailure(
+        DownloadError(
+            ErrorCode.UNAVAILABLE,
+            Stage.DOWNLOADING,
+            detail = "Foreground service admission failed. Find formats again to make a new attempt.",
+        ),
+    )
 
     private inner class Admission(val task: String, val owner: Owner, val job: Job) : DownloadForeground.Lease {
         val ready = CompletableDeferred<Unit>()
@@ -137,7 +166,10 @@ class ForegroundAdmission(
             if (percent in 0..100 && !publishing.get()) update(percent)
         }
 
-        override fun publishing() { publishing.set(true); update(-1) }
+        override fun publishing() {
+            publishing.set(true)
+            update(-1)
+        }
 
         private fun update(value: Int) {
             if (!open.get()) return
@@ -153,7 +185,9 @@ class ForegroundAdmission(
                         } catch (_: Exception) { /* Notification refresh must never fail the download. */ }
                     }
                 }
-            } catch (_: Exception) { posted.set(false) }
+            } catch (_: Exception) {
+                posted.set(false)
+            }
         }
 
         override fun close() {
@@ -164,8 +198,11 @@ class ForegroundAdmission(
                 if (current === this) current = null
                 try {
                     val service = host
-                    if (service != null) service.stop()
-                    else if (current == null) stopPending(task)
+                    if (service != null) {
+                        service.stop()
+                    } else if (current == null) {
+                        stopPending(task)
+                    }
                 } finally {
                     ready.cancel()
                     owner.close()

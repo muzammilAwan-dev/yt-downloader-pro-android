@@ -25,13 +25,23 @@ object LinkCanonicalizer {
         Rule("youtube.com", setOf("si", "feature", "pp", "ab_channel", "fbclid", "gclid")),
         Rule("youtu.be", setOf("si", "feature", "pp", "ab_channel", "fbclid", "gclid")),
         Rule("instagram.com", setOf("igsh", "igshid", "fbclid", "gclid")),
-        Rule("facebook.com", setOf("fbclid", "mibextid", "ref", "refid", "__tn__", "__cft__", "_rdr",
-            "extid", "hc_ref", "fref", "gclid")),
+        Rule(
+            "facebook.com",
+            setOf(
+                "fbclid", "mibextid", "ref", "refid", "__tn__", "__cft__", "_rdr",
+                "extid", "hc_ref", "fref", "gclid",
+            ),
+        ),
         Rule("fb.watch", setOf("fbclid", "mibextid", "ref", "refid", "gclid")),
         Rule("x.com", setOf("s", "t", "ref_src", "ref_url", "fbclid", "gclid")),
         Rule("twitter.com", setOf("s", "t", "ref_src", "ref_url", "fbclid", "gclid")),
-        Rule("tiktok.com", setOf("is_from_webapp", "sender_device", "web_id", "_r", "_t", "share_app_id",
-            "share_item_id", "social_sharing", "source", "u_code", "timestamp", "refer", "fbclid", "gclid")),
+        Rule(
+            "tiktok.com",
+            setOf(
+                "is_from_webapp", "sender_device", "web_id", "_r", "_t", "share_app_id",
+                "share_item_id", "social_sharing", "source", "u_code", "timestamp", "refer", "fbclid", "gclid",
+            ),
+        ),
         Rule("reddit.com", setOf("share_id", "rdt", "fbclid", "gclid")),
         Rule("redd.it", setOf("share_id", "rdt", "fbclid", "gclid")),
         Rule("twitch.tv", setOf("tt_content", "tt_medium", "fbclid", "gclid")),
@@ -59,8 +69,11 @@ object LinkCanonicalizer {
         if (rawQuery.isNullOrEmpty()) return emptyList()
         return rawQuery.split('&').filter { it.isNotEmpty() }.map { part ->
             val index = part.indexOf('=')
-            if (index < 0) Pair(part, "", false)
-            else Pair(part.substring(0, index), part.substring(index + 1), true)
+            if (index < 0) {
+                Pair(part, "", false)
+            } else {
+                Pair(part.substring(0, index), part.substring(index + 1), true)
+            }
         }
     }
 

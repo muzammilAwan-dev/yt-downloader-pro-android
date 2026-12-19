@@ -44,8 +44,9 @@ class ExactVideoFormatsTest {
     @Test fun evidenceMustMatchExactVideoDimensionsAndReportedAudioCandidates() {
         val plan = ExactVideoFormats.plan(listOf(video, audio), "137")!!
         assertTrue(ExactVideoFormats.matches(plan, listOf("137", "140"), 1920, 1080))
-        for (ids in listOf(listOf("137"), listOf("other", "140"), listOf("137", "unlisted"), listOf("140", "137")))
+        for (ids in listOf(listOf("137"), listOf("other", "140"), listOf("137", "unlisted"), listOf("140", "137"))) {
             assertFalse(ExactVideoFormats.matches(plan, ids, 1920, 1080))
+        }
         assertFalse(ExactVideoFormats.matches(plan, listOf("137", "140"), 1280, 720))
         assertFalse(ExactVideoFormats.matches(plan, listOf("137", "140"), null, 1080))
         assertTrue(ExactVideoFormats.matches(ExactVideoFormats.plan(listOf(muxed), "18")!!, listOf("18"), 640, 360))
@@ -54,32 +55,42 @@ class ExactVideoFormatsTest {
     @Test fun exportActualExactSelectorsForOfflinePinnedEngineVerification() {
         val fixtures = Properties()
         var count = 0
-        for (portrait in listOf(false, true)) for (codec in listOf("avc1", "vp9")) {
-            val video = this.video.copy(formatId = "exact.video-1", vcodec = codec,
-                width = if (portrait) 1080 else 1920, height = if (portrait) 1920 else 1080)
-            val opus = audio.copy(formatId = "audio.opus-1", ext = "webm", acodec = "opus")
-            val other = video.copy(formatId = "other.video")
-            val source = listOf(video, audio, opus, other)
-            val plan = ExactVideoFormats.plan(source, video.formatId)!!
-            fun fixture(formats: List<FormatInfo>, expected: String, chosen: ExactVideoPlan = plan) {
-                val prefix = "case.${count++}."
-                fixtures.setProperty(prefix + "selector", ExactVideoFormats.selector(chosen))
-                fixtures.setProperty(prefix + "expected", expected)
-                fixtures.setProperty(prefix + "formats", formats.joinToString("\n") { f ->
-                    listOf(f.formatId, f.ext, f.vcodec, f.acodec, f.width ?: "NA", f.height ?: "NA").joinToString("\t")
-                })
+        for (portrait in listOf(false, true)) {
+            for (codec in listOf("avc1", "vp9")) {
+                val video = this.video.copy(
+                    formatId = "exact.video-1",
+                    vcodec = codec,
+                    width = if (portrait) 1080 else 1920,
+                    height = if (portrait) 1920 else 1080,
+                )
+                val opus = audio.copy(formatId = "audio.opus-1", ext = "webm", acodec = "opus")
+                val other = video.copy(formatId = "other.video")
+                val source = listOf(video, audio, opus, other)
+                val plan = ExactVideoFormats.plan(source, video.formatId)!!
+                fun fixture(formats: List<FormatInfo>, expected: String, chosen: ExactVideoPlan = plan) {
+                    val prefix = "case.${count++}."
+                    fixtures.setProperty(prefix + "selector", ExactVideoFormats.selector(chosen))
+                    fixtures.setProperty(prefix + "expected", expected)
+                    fixtures.setProperty(
+                        prefix + "formats",
+                        formats.joinToString("\n") { f ->
+                            listOf(f.formatId, f.ext, f.vcodec, f.acodec, f.width ?: "NA", f.height ?: "NA").joinToString("\t")
+                        },
+                    )
+                }
+                fixture(source, "exact.video-1+140")
+                fixture(source - audio, "exact.video-1+audio.opus-1")
+                fixture(source - video, "")
+                fixture(listOf(video, other), "")
+                fixture(listOf(muxed, other), "18", ExactVideoFormats.plan(listOf(muxed), "18")!!)
             }
-            fixture(source, "exact.video-1+140")
-            fixture(source - audio, "exact.video-1+audio.opus-1")
-            fixture(source - video, "")
-            fixture(listOf(video, other), "")
-            fixture(listOf(muxed, other), "18", ExactVideoFormats.plan(listOf(muxed), "18")!!)
         }
         assertEquals(20, count)
         fixtures.setProperty("count", count.toString())
         val module = sequenceOf(File("."), File("app")).first { File(it, "src/main/AndroidManifest.xml").isFile }
         File(module, "build/reports/exact-video-selectors.xml").apply {
-            parentFile?.mkdirs(); outputStream().use { fixtures.storeToXML(it, "Actual exact-video planner fixtures", "UTF-8") }
+            parentFile?.mkdirs()
+            outputStream().use { fixtures.storeToXML(it, "Actual exact-video planner fixtures", "UTF-8") }
         }
     }
 }

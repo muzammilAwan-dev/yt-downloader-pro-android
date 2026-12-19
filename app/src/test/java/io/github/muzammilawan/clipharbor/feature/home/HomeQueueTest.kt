@@ -4,7 +4,6 @@ import io.github.muzammilawan.clipharbor.core.*
 import io.github.muzammilawan.clipharbor.download.*
 import io.github.muzammilawan.clipharbor.engine.EngineFailure
 import io.github.muzammilawan.clipharbor.testing.FakeEngine
-import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.*
@@ -12,6 +11,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class HomeQueueTest {
@@ -42,8 +42,11 @@ class HomeQueueTest {
             phasesAtWork += store.rows.value.last().phase
             return fake.resolve(url)
         }
-        override suspend fun download(request: DownloadRequest, onProgress: (ProgressEvent) -> Unit,
-            onLine: (String) -> Unit): Result<DownloadOutcome> {
+        override suspend fun download(
+            request: DownloadRequest,
+            onProgress: (ProgressEvent) -> Unit,
+            onLine: (String) -> Unit,
+        ): Result<DownloadOutcome> {
             downloads++
             lastRequest = request
             phasesAtWork += store.rows.value.last().phase
@@ -53,38 +56,56 @@ class HomeQueueTest {
             val file = File(request.outputDirectory, "test.mp4").apply { writeText("bytes") }
             spaceAfterTransfer?.let { space = it }
             val exact = request.exactVideoPlan
-            return Result.success(if (exact != null) DownloadOutcome(listOf(file), 0, 1, emptyList(),
-                if (badExactEvidence) listOf("18") else listOf(exact.choice.formatId) + exact.audioIds.take(1),
-                exact.choice.height, selectedWidth = exact.choice.width)
-            else DownloadOutcome(listOf(file), 0, 1, emptyList(), listOf("18"), 360, selectedWidth = 640))
+            return Result.success(
+                if (exact != null) {
+                    DownloadOutcome(
+                        listOf(file),
+                        0,
+                        1,
+                        emptyList(),
+                        if (badExactEvidence) listOf("18") else listOf(exact.choice.formatId) + exact.audioIds.take(1),
+                        exact.choice.height,
+                        selectedWidth = exact.choice.width,
+                    )
+                } else {
+                    DownloadOutcome(listOf(file), 0, 1, emptyList(), listOf("18"), 360, selectedWidth = 640)
+                },
+            )
         }
     }
 
-    private fun home(scope: kotlinx.coroutines.CoroutineScope, repository: TaskRepository = queue) =
-        HomeController(engine, scope, temp.newFolder(), publish = { file ->
+    private fun home(scope: kotlinx.coroutines.CoroutineScope, repository: TaskRepository = queue) = HomeController(
+        engine, scope, temp.newFolder(), publish = { file ->
             publishes++
             phasesAtWork += store.rows.value.last().phase
             if (holdPublish) publishGate.await()
             PublishedMedia("content://test/1", file.name, "Downloads/YTDLP", "video/mp4")
         }, newTaskId = { "task-${++serial}" }, queue = repository, clockMs = { now },
-            constraints = { TransferConstraints(wifiOnly = wifiOnly) },
-            networkState = { NetworkState(connected = connected, metered = metered) },
-            fragments = { parallel },
-            storageSpace = { space ?: StorageSpace(Long.MAX_VALUE, Long.MAX_VALUE) })
+        constraints = { TransferConstraints(wifiOnly = wifiOnly) },
+        networkState = { NetworkState(connected = connected, metered = metered) },
+        fragments = { parallel },
+        storageSpace = { space ?: StorageSpace(Long.MAX_VALUE, Long.MAX_VALUE) },
+    )
 
     @Test fun storagePreflightBlocksTransferAndRechecksActualPublicationBytes() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         space = StorageSpace(0, 0)
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(0, downloads)
         assertEquals("NO_SPACE", store.rows.value.single().reason)
         assertFalse(home.state.value.storageReport!!.allowed)
         space = StorageSpace(Long.MAX_VALUE, Long.MAX_VALUE)
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         holdDownload = false
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(1, downloads)
         assertEquals(1, publishes)
         assertTrue(home.state.value.storageReport!!.allowed)
@@ -93,14 +114,20 @@ class HomeQueueTest {
 
     @Test fun meteredNetworkBlocksDownloadUntilExplicitMobileConfirmation() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
-        wifiOnly = true; metered = true
-        home.download(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
+        wifiOnly = true
+        metered = true
+        home.download()
+        advanceUntilIdle()
         assertEquals(0, downloads)
         assertNotNull(home.state.value.transferBlocked)
         assertTrue(home.state.value.status.contains("metered"))
-        home.download(forceMobile = true); advanceUntilIdle()
+        home.download(forceMobile = true)
+        advanceUntilIdle()
         assertEquals(1, downloads)
         assertNull(home.state.value.transferBlocked)
         home.close()
@@ -108,10 +135,14 @@ class HomeQueueTest {
 
     @Test fun offlineDownloadIsRefusedBeforeAnyEngineWork() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         connected = false
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(0, downloads)
         assertTrue(home.state.value.transferBlocked!!.contains("No network"))
         home.close()
@@ -119,10 +150,14 @@ class HomeQueueTest {
 
     @Test fun destinationBecomingFullAfterTransferPreventsPublication() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         spaceAfterTransfer = StorageSpace(Long.MAX_VALUE, 0)
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(1, downloads)
         assertEquals(0, publishes)
         assertEquals("NO_SPACE", store.rows.value.single().reason)
@@ -131,8 +166,11 @@ class HomeQueueTest {
 
     @Test fun exactVideoIsExclusivePersistsOnlyTypedIdAndPublishesOnlyMatchingEvidence() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         home.selectExactVideo("137")
         assertEquals("137", home.state.value.selectedExactVideoId)
         assertNull(home.state.value.selectedQuality)
@@ -144,7 +182,8 @@ class HomeQueueTest {
         home.selectExactVideo("missing")
         assertEquals(VideoQuality.P720, home.state.value.selectedQuality)
         home.selectExactVideo("137")
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertNull(lastRequest!!.qualityPlan)
         assertNull(lastRequest!!.audioPlan)
         assertEquals("137", lastRequest!!.exactVideoPlan!!.choice.formatId)
@@ -156,11 +195,15 @@ class HomeQueueTest {
 
     @Test fun exactVideoFakeEngineMismatchNeverPublishesOrFallsBack() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         home.selectExactVideo("137")
         badExactEvidence = true
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(0, publishes)
         assertEquals("POST_PROCESS_FAILED", store.rows.value.single().reason)
         assertEquals(1, downloads)
@@ -169,17 +212,23 @@ class HomeQueueTest {
 
     @Test fun exactVideoQueueRetryReextractsAndRestoresOnlyTheStillAvailableExactId() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         home.selectExactVideo("137")
         failDownload = true
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         failDownload = false
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         assertEquals("137", home.state.value.selectedExactVideoId)
         assertEquals(2, fake.resolveCalls)
         assertEquals(1, downloads)
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(TaskPhase.DONE, store.rows.value.single().phase)
         assertEquals(1, publishes)
         home.close()
@@ -187,22 +236,32 @@ class HomeQueueTest {
 
     @Test fun timeoutRecoveryWaitsAndUnsupportedContractActionsNeverStartAnotherExtraction() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         failDownload = true
         failureCode = ErrorCode.NETWORK_TIMEOUT
-        home.download(); advanceUntilIdle()
-        home.resolve(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
+        home.resolve()
+        advanceUntilIdle()
         assertEquals(1, fake.resolveCalls)
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         assertEquals(1, fake.resolveCalls)
         now = 5_000
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         assertEquals(2, fake.resolveCalls)
         failureCode = ErrorCode.LOGIN_REQUIRED
-        home.download(); advanceUntilIdle()
-        home.resolve(); advanceUntilIdle()
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
+        home.resolve()
+        advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         assertEquals(2, fake.resolveCalls)
         assertEquals(2, downloads)
         assertTrue(home.state.value.status.contains("not available"))
@@ -211,62 +270,92 @@ class HomeQueueTest {
 
     @Test fun repeatedTimeoutFailuresRequireGrowingBackoffBeforeTheExplicitRetry() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
-        failDownload = true; failureCode = ErrorCode.NETWORK_TIMEOUT
-        home.download(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
+        failDownload = true
+        failureCode = ErrorCode.NETWORK_TIMEOUT
+        home.download()
+        advanceUntilIdle()
         assertEquals(1, downloads)
         now = 5_000
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         assertEquals(2, fake.resolveCalls)
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(2, downloads)
         now = 5_000 + 9_999
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         assertEquals(2, fake.resolveCalls)
         now = 5_000 + 10_000
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         assertEquals(3, fake.resolveCalls)
         home.close()
     }
 
     @Test fun fragmentParallelismSettingReachesTheEngineRequestWithinBounds() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         parallel = 1
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(1, lastRequest!!.concurrentFragments)
-        home.editUrl("https://example.invalid/b"); home.resolve(); advanceUntilIdle()
+        home.editUrl("https://example.invalid/b")
+        home.resolve()
+        advanceUntilIdle()
         parallel = 99
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(8, lastRequest!!.concurrentFragments)
         home.close()
     }
 
     @Test fun batchQueueActionsReachTheRepositoryAndKeepFinishedFiles() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.stageCurrentLink(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/b"); home.stageCurrentLink(); advanceUntilIdle()
-        home.cancelQueued(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.stageCurrentLink()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/b")
+        home.stageCurrentLink()
+        advanceUntilIdle()
+        home.cancelQueued()
+        advanceUntilIdle()
         assertTrue(store.rows.value.all { it.phase == TaskPhase.CANCELED && it.reason == "QUEUE_CANCELED" })
-        home.clearFinished(); advanceUntilIdle()
+        home.clearFinished()
+        advanceUntilIdle()
         assertTrue(store.rows.value.isEmpty())
         home.close()
     }
 
     @Test fun stageSeveralLinksWithoutEngineWorkAndExplicitReviewPersistsBeforeResolveDownloadSave() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.stageCurrentLink(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/b"); home.stageCurrentLink(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.stageCurrentLink()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/b")
+        home.stageCurrentLink()
+        advanceUntilIdle()
         assertEquals(2, store.rows.value.size)
         assertEquals(0, fake.resolveCalls)
-        home.reviewTask("task-2"); advanceUntilIdle()
+        home.reviewTask("task-2")
+        advanceUntilIdle()
         assertEquals(TaskPhase.CHOOSING, store.rows.value.last().phase)
         home.selectQuality(VideoQuality.P720)
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(listOf(TaskPhase.RESOLVING, TaskPhase.DOWNLOADING, TaskPhase.PUBLISHING), phasesAtWork)
         assertEquals(TaskPhase.DONE, store.rows.value.last().phase)
         assertEquals(720, store.rows.value.last().selection.videoHeight)
@@ -278,19 +367,26 @@ class HomeQueueTest {
 
     @Test fun failedMediaRetryReextractsRequiresNewConfirmationAndKeepsOnlyOneRow() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         failDownload = true
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals("HTTP_403_ON_MEDIA", store.rows.value.single().reason)
         failDownload = false
-        home.reviewTask(store.rows.value.single().id); advanceUntilIdle()
+        home.reviewTask(store.rows.value.single().id)
+        advanceUntilIdle()
         assertEquals(2, fake.resolveCalls)
         assertEquals(1, downloads)
         assertEquals(HomePhase.CHOOSING, home.state.value.phase)
-        home.download(); advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(TaskPhase.DONE, store.rows.value.single().phase)
-        home.reviewTask(store.rows.value.single().id); advanceUntilIdle()
+        home.reviewTask(store.rows.value.single().id)
+        advanceUntilIdle()
         assertEquals(2, downloads)
         home.close()
     }
@@ -299,26 +395,33 @@ class HomeQueueTest {
         store.insert(TaskRecord("staged", "https://example.invalid/a"))
         store.insert(TaskRecord("interrupted", "https://example.invalid/a", phase = TaskPhase.DOWNLOADING))
         val first = home(this)
-        first.initialize(); advanceUntilIdle()
+        first.initialize()
+        advanceUntilIdle()
         assertEquals(TaskPhase.PAUSED, store.rows.value.last().phase)
         assertEquals(0, fake.resolveCalls)
         store.insert(TaskRecord("live", "https://example.invalid/a", phase = TaskPhase.DOWNLOADING))
         val second = home(this)
-        second.initialize(); advanceUntilIdle()
+        second.initialize()
+        advanceUntilIdle()
         assertEquals(TaskPhase.DOWNLOADING, store.rows.value.last().phase)
-        first.close(); second.close()
+        first.close()
+        second.close()
     }
 
     @Test fun missingRowsAndInterruptedPublicationNeverStartImplicitDuplicateAttempts() = runTest {
         store.insert(TaskRecord("saving", "https://example.invalid/a", phase = TaskPhase.PUBLISHING))
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.reviewTask("missing"); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.reviewTask("missing")
+        advanceUntilIdle()
         assertEquals(HomePhase.READY, home.state.value.phase)
-        home.reviewTask("saving"); advanceUntilIdle()
+        home.reviewTask("saving")
+        advanceUntilIdle()
         assertEquals(0, fake.resolveCalls)
         assertTrue(home.state.value.status.contains("Check Downloads"))
-        home.reviewTask("saving", acceptPublicationRetry = true); advanceUntilIdle()
+        home.reviewTask("saving", acceptPublicationRetry = true)
+        advanceUntilIdle()
         assertEquals(1, fake.resolveCalls)
         assertEquals(0, downloads)
         home.close()
@@ -332,17 +435,24 @@ class HomeQueueTest {
             }
         }
         val home = home(this, TaskRepository(broken))
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
-        home.download(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         assertEquals(1, publishes)
         assertEquals("PUBLICATION_INTERRUPTED", store.rows.value.single().reason)
         assertTrue(home.state.value.publicationReviewRequired)
         assertNotNull(home.state.value.saved)
-        home.resolve(); advanceUntilIdle()
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.resolve()
+        advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         assertEquals(1, fake.resolveCalls)
-        home.reviewTask("task-1", acceptPublicationRetry = true); advanceUntilIdle()
+        home.reviewTask("task-1", acceptPublicationRetry = true)
+        advanceUntilIdle()
         assertEquals(2, fake.resolveCalls)
         assertEquals(1, downloads)
         home.close()
@@ -350,16 +460,21 @@ class HomeQueueTest {
 
     @Test fun foregroundTimeoutWhileSavingKeepsPublicationUncertaintyAndBlocksDirectResolve() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         holdPublish = true
-        home.download(); runCurrent()
+        home.download()
+        runCurrent()
         home.onForegroundTimeout("task-1") {}
         advanceUntilIdle()
         assertEquals(HomePhase.PAUSED, home.state.value.phase)
         assertEquals("PUBLICATION_INTERRUPTED", store.rows.value.single().reason)
         assertTrue(home.state.value.publicationReviewRequired)
-        home.resolve(); advanceUntilIdle()
+        home.resolve()
+        advanceUntilIdle()
         assertEquals(1, fake.resolveCalls)
         home.close()
     }
@@ -372,17 +487,23 @@ class HomeQueueTest {
             }
         }
         val home = home(this, TaskRepository(broken))
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
-        home.download(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
+        home.download()
+        advanceUntilIdle()
         home.editUrl(" https://example.invalid/a ")
         home.receiveShared("https://example.invalid/a")
-        home.stageCurrentLink(); advanceUntilIdle()
+        home.stageCurrentLink()
+        advanceUntilIdle()
         assertEquals(1, store.rows.value.size)
         assertTrue(home.state.value.publicationReviewRequired)
         home.receiveShared("https://example.invalid/b")
         assertFalse(home.state.value.publicationReviewRequired)
-        home.resolve(); advanceUntilIdle()
+        home.resolve()
+        advanceUntilIdle()
         assertEquals(2, fake.resolveCalls)
         assertEquals("PUBLICATION_INTERRUPTED", store.rows.value.first().reason)
         home.close()
@@ -391,12 +512,16 @@ class HomeQueueTest {
     @Test fun recoveredInterruptedSaveReviewCannotBeBypassedByDirectFindFormats() = runTest {
         store.insert(TaskRecord("saving", "https://example.invalid/a", phase = TaskPhase.PUBLISHING))
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.reviewTask("saving"); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.reviewTask("saving")
+        advanceUntilIdle()
         assertTrue(home.state.value.publicationReviewRequired)
-        home.resolve(); advanceUntilIdle()
+        home.resolve()
+        advanceUntilIdle()
         assertEquals(0, fake.resolveCalls)
-        home.reviewTask("saving", acceptPublicationRetry = true); advanceUntilIdle()
+        home.reviewTask("saving", acceptPublicationRetry = true)
+        advanceUntilIdle()
         assertEquals(1, fake.resolveCalls)
         assertTrue(home.state.value.canDownload)
         home.close()
@@ -410,9 +535,13 @@ class HomeQueueTest {
             }
         }
         val home = home(this, TaskRepository(broken))
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
-        home.download(); runCurrent()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
+        home.download()
+        runCurrent()
         assertNotNull(home.state.value.saved)
         home.onForegroundTimeout("task-1") {}
         advanceUntilIdle()
@@ -424,11 +553,14 @@ class HomeQueueTest {
 
     @Test fun failedDatabaseWritePreventsEngineAndPublicationWork() = runTest {
         val broken = object : TaskStore by store {
-            override suspend fun insert(record: TaskRecord) { throw IllegalStateException("synthetic DB full") }
+            override suspend fun insert(record: TaskRecord): Unit = throw IllegalStateException("synthetic DB full")
         }
         val home = home(this, TaskRepository(broken))
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         assertEquals(0, fake.resolveCalls)
         assertEquals(0, downloads)
         assertEquals(0, publishes)
@@ -438,22 +570,30 @@ class HomeQueueTest {
 
     @Test fun notificationCancelAndTimeoutPersistOnlyAfterTaskCleanupAndSavingIsFenced() = runTest {
         val home = home(this)
-        home.initialize(); advanceUntilIdle()
-        home.editUrl("https://example.invalid/a"); home.resolve(); advanceUntilIdle()
+        home.initialize()
+        advanceUntilIdle()
+        home.editUrl("https://example.invalid/a")
+        home.resolve()
+        advanceUntilIdle()
         holdDownload = true
-        home.download(); runCurrent()
+        home.download()
+        runCurrent()
         home.onForegroundTimeout("task-1") {}
         assertEquals(HomePhase.PAUSING, home.state.value.phase)
         advanceUntilIdle()
         assertEquals(TaskPhase.PAUSED, store.rows.value.single().phase)
         assertEquals("FGS_TIMEOUT", store.rows.value.single().reason)
         holdDownload = false
-        home.reviewTask("task-1"); advanceUntilIdle()
+        home.reviewTask("task-1")
+        advanceUntilIdle()
         holdPublish = true
-        home.download(); runCurrent()
-        home.cancel(); runCurrent()
+        home.download()
+        runCurrent()
+        home.cancel()
+        runCurrent()
         assertEquals(TaskPhase.PUBLISHING, store.rows.value.single().phase)
-        publishGate.complete(Unit); advanceUntilIdle()
+        publishGate.complete(Unit)
+        advanceUntilIdle()
         assertEquals(TaskPhase.DONE, store.rows.value.single().phase)
         home.close()
     }

@@ -13,11 +13,12 @@ class QueuePresentationTest {
         assertEquals(12, QueuePresentation.visible(rows, true).size)
     }
 
-    @Test fun ActiveSavingAndCompletedTasksCannotBeReviewedAndActiveRowsCannotBeRemoved() {
+    @Test fun activeSavingAndCompletedTasksCannotBeReviewedAndActiveRowsCannotBeRemoved() {
         for (phase in TaskPhase.entries) {
             val row = row(phase.name, phase)
-            if (phase in setOf(TaskPhase.RESOLVING, TaskPhase.DOWNLOADING, TaskPhase.PUBLISHING, TaskPhase.DONE))
+            if (phase in setOf(TaskPhase.RESOLVING, TaskPhase.DOWNLOADING, TaskPhase.PUBLISHING, TaskPhase.DONE)) {
                 assertFalse(QueuePresentation.reviewable(row))
+            }
             if (phase in TaskRepository.activePhases) assertFalse(QueuePresentation.removable(row))
         }
         assertTrue(QueuePresentation.reviewable(row("staged", TaskPhase.STAGED)))
@@ -26,9 +27,16 @@ class QueuePresentationTest {
     }
 
     @Test fun batchCountsCoverOnlyWaitingLinksAndFinishedRecords() {
-        val rows = listOf(row("queued1", TaskPhase.STAGED), row("queued2", TaskPhase.STAGED),
-            row("active", TaskPhase.DOWNLOADING), row("paused", TaskPhase.PAUSED), row("chooser", TaskPhase.CHOOSING),
-            row("done", TaskPhase.DONE), row("failed", TaskPhase.FAILED), row("canceled", TaskPhase.CANCELED))
+        val rows = listOf(
+            row("queued1", TaskPhase.STAGED),
+            row("queued2", TaskPhase.STAGED),
+            row("active", TaskPhase.DOWNLOADING),
+            row("paused", TaskPhase.PAUSED),
+            row("chooser", TaskPhase.CHOOSING),
+            row("done", TaskPhase.DONE),
+            row("failed", TaskPhase.FAILED),
+            row("canceled", TaskPhase.CANCELED),
+        )
         assertEquals(2, QueuePresentation.queuedCount(rows))
         assertEquals(3, QueuePresentation.finishedCount(rows))
         assertEquals(0, QueuePresentation.queuedCount(emptyList()))

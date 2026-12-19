@@ -33,8 +33,7 @@ object FormatPlanner {
     }
 
     /** A ceiling is labelled `up-to`, never falsely presented as the actual encoded resolution. */
-    fun outputTemplate(quality: VideoQuality): String =
-        "%(title).150B [%(id)s]_up-to-${quality.pixels}p.%(ext)s"
+    fun outputTemplate(quality: VideoQuality): String = "%(title).150B [%(id)s]_up-to-${quality.pixels}p.%(ext)s"
 
     /**
      * Output name inside the app-private working directory. `%(title).150B` truncates by bytes so long titles cannot
@@ -42,8 +41,7 @@ object FormatPlanner {
      */
     fun outputTemplate(): String = "%(title).150B [%(id)s].%(ext)s"
 
-    fun summary(formats: List<FormatInfo>, targetHeight: Int = 1080): FormatSummary =
-        FormatSummary.of(formats, targetHeight)
+    fun summary(formats: List<FormatInfo>, targetHeight: Int = 1080): FormatSummary = FormatSummary.of(formats, targetHeight)
 
     /** `formats=26 videoOnly=12 audioOnly=4 muxed=10 maxHeight=1080 hdWithheld=false` */
     fun describe(summary: FormatSummary): String = buildString {
@@ -57,6 +55,5 @@ object FormatPlanner {
     }
 
     /** True when the resolve result cannot satisfy a 1080p request; the UI should say so before downloading. */
-    fun hdRequestWillFallShort(summary: FormatSummary, requestedHeight: Int): Boolean =
-        summary.total > 0 && (summary.maxHeight ?: 0) < requestedHeight
+    fun hdRequestWillFallShort(summary: FormatSummary, requestedHeight: Int): Boolean = summary.total > 0 && (summary.maxHeight ?: 0) < requestedHeight
 }

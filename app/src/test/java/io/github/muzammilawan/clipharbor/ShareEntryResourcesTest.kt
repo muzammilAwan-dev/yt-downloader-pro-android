@@ -1,12 +1,12 @@
 package io.github.muzammilawan.clipharbor
 
-import java.io.File
-import javax.xml.XMLConstants
-import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.w3c.dom.Element
+import java.io.File
+import javax.xml.XMLConstants
+import javax.xml.parsers.DocumentBuilderFactory
 
 /** Offline manifest contract only; Android share resolution and rendered UI still need a device check. */
 class ShareEntryResourcesTest {
@@ -41,10 +41,16 @@ class ShareEntryResourcesTest {
     @Test fun foregroundServiceIsPrivateAndPermissionsStayWithinTheTaskOnlyBudget() {
         val permissions = manifest.getElementsByTagName("uses-permission")
         assertEquals(5, permissions.length)
-        assertEquals(setOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
-            "android.permission.FOREGROUND_SERVICE",
-            "android.permission.FOREGROUND_SERVICE_DATA_SYNC", "android.permission.POST_NOTIFICATIONS"),
-            (0 until permissions.length).map { (permissions.item(it) as Element).getAttributeNS(android, "name") }.toSet())
+        assertEquals(
+            setOf(
+                "android.permission.INTERNET",
+                "android.permission.ACCESS_NETWORK_STATE",
+                "android.permission.FOREGROUND_SERVICE",
+                "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+                "android.permission.POST_NOTIFICATIONS",
+            ),
+            (0 until permissions.length).map { (permissions.item(it) as Element).getAttributeNS(android, "name") }.toSet(),
+        )
         val services = manifest.getElementsByTagName("service")
         assertEquals(1, services.length)
         val service = services.item(0) as Element
@@ -60,7 +66,10 @@ class ShareEntryResourcesTest {
         assertEquals("false", receiver.getAttributeNS(android, "exported"))
         assertFalse(receiver.hasAttributeNS(android, "process"))
         assertEquals(0, receiver.getElementsByTagName("intent-filter").length)
-        assertEquals("false", (manifest.getElementsByTagName("application").item(0) as Element)
-            .getAttributeNS(android, "usesCleartextTraffic"))
+        assertEquals(
+            "false",
+            (manifest.getElementsByTagName("application").item(0) as Element)
+                .getAttributeNS(android, "usesCleartextTraffic"),
+        )
     }
 }

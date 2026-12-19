@@ -1,13 +1,13 @@
 package io.github.muzammilawan.clipharbor
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import java.io.File
 import java.security.MessageDigest
 import javax.imageio.ImageIO
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 /** Offline resource contracts; actual OEM launcher rendering still requires a phone check. */
 class BrandingResourcesTest {

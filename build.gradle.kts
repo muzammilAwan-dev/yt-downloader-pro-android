@@ -1,3 +1,5 @@
+import com.diffplug.spotless.LineEnding
+
 // Root build file. Plugin versions live in gradle/libs.versions.toml.
 //
 // AGP 9.x compiles Kotlin itself ("built-in Kotlin"), so `org.jetbrains.kotlin.android` must NOT be applied.
@@ -13,6 +15,7 @@ plugins {
 
 // Formatting gate. Rules come from .editorconfig. Sources are not formatted yet (slice P0-3).
 spotless {
+    lineEndings = LineEnding.UNIX // .editorconfig says lf; Windows git checkouts would otherwise expect CRLF
     kotlin {
         target("app/src/**/*.kt")
         ktlint(libs.versions.ktlint.get())

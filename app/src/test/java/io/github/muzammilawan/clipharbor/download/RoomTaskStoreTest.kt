@@ -12,21 +12,28 @@ class RoomTaskStoreTest {
         override fun observe() = table
         override suspend fun all() = table.value
         override suspend fun get(id: String) = table.value.singleOrNull { it.id == id }
-        override suspend fun insert(row: TaskEntity) { check(get(row.id) == null); table.value += row }
+        override suspend fun insert(row: TaskEntity) {
+            check(get(row.id) == null)
+            table.value += row
+        }
         override suspend fun update(row: TaskEntity): Int {
             if (get(row.id) == null) return 0
-            table.value = table.value.map { if (it.id == row.id) row else it }; return 1
+            table.value = table.value.map { if (it.id == row.id) row else it }
+            return 1
         }
         override suspend fun deleteRevision(id: String, revision: Long): Int {
             if (get(id)?.revision != revision) return 0
-            table.value = table.value.filter { it.id != id }; return 1
+            table.value = table.value.filter { it.id != id }
+            return 1
         }
     }
     private val store = RoomTaskStore(dao)
 
     @Test fun allRecordFieldsRoundTripWithoutSensitivePayloadColumns() = runTest {
-        val row = TaskRecord("id", "https://example.invalid/watch?v=x", "title", TaskPhase.DONE,
-            TaskSelection(audioFormatId = "251-drc"), null, "content://test/1", "audio.webm", "audio/webm", 10, 20, 2)
+        val row = TaskRecord(
+            "id", "https://example.invalid/watch?v=x", "title", TaskPhase.DONE,
+            TaskSelection(audioFormatId = "251-drc"), null, "content://test/1", "audio.webm", "audio/webm", 10, 20, 2,
+        )
         store.insert(row)
         assertEquals(row, store.get("id"))
         assertEquals(listOf(row), store.all())

@@ -2,10 +2,10 @@ package io.github.muzammilawan.clipharbor.download
 
 import io.github.muzammilawan.clipharbor.core.MediaEntry
 import io.github.muzammilawan.clipharbor.log.LogRedactor
-import java.net.URI
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.net.URI
 
 enum class TaskPhase { STAGED, RESOLVING, CHOOSING, DOWNLOADING, PUBLISHING, PAUSED, DONE, FAILED, CANCELED }
 
@@ -48,10 +48,12 @@ object TaskSources {
         if (uri.rawFragment != null) return null
         val query = uri.rawQuery ?: return url
         if (query.isEmpty()) return null
-        return url.takeIf { query.split('&').all { part ->
-            val pair = part.split('=', limit = 2)
-            pair.size == 2 && pair[0] in setOf("v", "id") && Regex("[A-Za-z0-9_-]{1,128}").matches(pair[1])
-        } }
+        return url.takeIf {
+            query.split('&').all { part ->
+                val pair = part.split('=', limit = 2)
+                pair.size == 2 && pair[0] in setOf("v", "id") && Regex("[A-Za-z0-9_-]{1,128}").matches(pair[1])
+            }
+        }
     }
 }
 
@@ -82,19 +84,36 @@ class TaskRepository(private val store: TaskStore, private val clockMs: () -> Lo
     suspend fun dismissChooser(id: String, expectedRevision: Long): Boolean = lock.withLock {
         val previous = store.get(id) ?: return@withLock false
         if (previous.phase != TaskPhase.CHOOSING || previous.revision != expectedRevision) return@withLock false
-        store.replace(previous.copy(phase = TaskPhase.CANCELED, reason = "CHOOSER_DISMISSED",
-            revision = previous.revision + 1, updatedAt = clockMs()), previous.revision)
+        store.replace(
+            previous.copy(
+                phase = TaskPhase.CANCELED,
+                reason = "CHOOSER_DISMISSED",
+                revision = previous.revision + 1,
+                updatedAt = clockMs(),
+            ),
+            previous.revision,
+        )
     }
 
-    suspend fun transition(id: String, next: TaskPhase, selection: TaskSelection? = null, title: String? = null,
-        reason: String? = null, savedUri: String? = null, savedName: String? = null, savedMime: String? = null): TaskRecord = lock.withLock {
+    suspend fun transition(
+        id: String,
+        next: TaskPhase,
+        selection: TaskSelection? = null,
+        title: String? = null,
+        reason: String? = null,
+        savedUri: String? = null,
+        savedName: String? = null,
+        savedMime: String? = null,
+    ): TaskRecord = lock.withLock {
         val previous = checkNotNull(store.get(id)) { "Task record unavailable" }
         check(allowed(previous.phase, next)) { "Task transition not allowed" }
         require(reason == null || Regex("[A-Z0-9_]{1,64}").matches(reason))
         require(savedUri == null || savedUri.startsWith("content://"))
-        val changed = previous.copy(phase = next, selection = selection ?: previous.selection,
+        val changed = previous.copy(
+            phase = next, selection = selection ?: previous.selection,
             title = title?.let(LogRedactor::redactLine)?.take(300) ?: previous.title, reason = reason, savedUri = savedUri,
-            savedName = savedName?.let(LogRedactor::redactLine)?.take(300), savedMime = savedMime?.take(100), updatedAt = clockMs(), revision = previous.revision + 1)
+            savedName = savedName?.let(LogRedactor::redactLine)?.take(300), savedMime = savedMime?.take(100), updatedAt = clockMs(), revision = previous.revision + 1,
+        )
         check(store.replace(changed, previous.revision)) { "Task changed by another owner" }
         changed
     }
@@ -103,9 +122,18 @@ class TaskRepository(private val store: TaskStore, private val clockMs: () -> Lo
     suspend fun recoverInterrupted() = lock.withLock {
         if (recovered) return@withLock
         store.all().filter { it.phase in activePhases }.forEach { previous ->
-            check(store.replace(previous.copy(phase = TaskPhase.PAUSED,
-                reason = if (previous.phase == TaskPhase.PUBLISHING) "PUBLICATION_INTERRUPTED" else "PROCESS_INTERRUPTED", savedUri = null,
-                updatedAt = clockMs(), revision = previous.revision + 1), previous.revision))
+            check(
+                store.replace(
+                    previous.copy(
+                        phase = TaskPhase.PAUSED,
+                        reason = if (previous.phase == TaskPhase.PUBLISHING) "PUBLICATION_INTERRUPTED" else "PROCESS_INTERRUPTED",
+                        savedUri = null,
+                        updatedAt = clockMs(),
+                        revision = previous.revision + 1,
+                    ),
+                    previous.revision,
+                ),
+            )
         }
         recovered = true
     }
@@ -127,8 +155,12 @@ class TaskRepository(private val store: TaskStore, private val clockMs: () -> Lo
         store.all().filter { it.phase == TaskPhase.STAGED }.forEach { listed ->
             val previous = store.get(listed.id) ?: return@forEach
             if (previous.phase != TaskPhase.STAGED) return@forEach
-            val canceled = previous.copy(phase = TaskPhase.CANCELED, reason = reason,
-                updatedAt = clockMs(), revision = previous.revision + 1)
+            val canceled = previous.copy(
+                phase = TaskPhase.CANCELED,
+                reason = reason,
+                updatedAt = clockMs(),
+                revision = previous.revision + 1,
+            )
             if (store.replace(canceled, previous.revision)) changed++
         }
         changed

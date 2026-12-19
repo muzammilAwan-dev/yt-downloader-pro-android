@@ -20,12 +20,7 @@ internal class BundledEngineInstaller(
     private val replaceAtomically: (File, File) -> Unit,
     private val sync: (FileOutputStream) -> Unit = { it.fd.sync() },
 ) {
-    fun install(
-        destination: File,
-        expectedSha256: String,
-        expectedBytes: Long,
-        openBundle: () -> InputStream,
-    ): BundleInstallResult {
+    fun install(destination: File, expectedSha256: String, expectedBytes: Long, openBundle: () -> InputStream): BundleInstallResult {
         require(expectedSha256.matches(Regex("[0-9a-fA-F]{64}"))) { "Invalid bundled engine hash" }
         require(expectedBytes > 0) { "Invalid bundled engine size" }
         return synchronized(installLock) {
