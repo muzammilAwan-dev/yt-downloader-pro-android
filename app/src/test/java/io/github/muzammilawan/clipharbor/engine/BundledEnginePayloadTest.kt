@@ -99,7 +99,7 @@ class BundledEnginePayloadTest {
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
     companion object {
-        private const val ASSET = "assets/engine/yt-dlp-2026.10.26"
+        private val ASSET = "assets/" + BundledEngineStartup.ASSET
         private const val SIZE = 3_073_072L
         private const val SHA256 = "e51e69e89489f199530f13d32a4342da3ddb2cf34842f364603a066db05afbf3"
         private val SOLVER_HASHES = mapOf(

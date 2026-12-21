@@ -22,7 +22,7 @@ Question: should YTDLP ever fetch YouTube "proof of origin" (PO) tokens itself? 
 | bgutil provider (HTTP server or script) [Web] | Node 20+ or Deno 2+ (or Docker); yt-dlp plugin folder | No: our engine has Python and QuickJS, no Node/Deno, and no place for a server |
 | rustypipe-botguard CLI [Web] | a stripped-down Deno + JSDOM binary | Would need an arm64 Android build we do not have |
 | Browser-based plugin (`yt-dlp-getpot-wpc`) [Web] | a desktop browser | No |
-| Hidden WebView running BotGuard (as NewPipe and LibreTube do) [Web: NewPipe PR 11955, LibreTube PR 7069] | the device WebView; JavaScript from BgUtils | Possible. Those apps generate WEB tokens only, and fall back to no token on any failure. Our consumer would be yt-dlp, fed through `po_token`; the exact argument syntax must be checked against the bundled version first |
+| Hidden WebView running BotGuard (as NewPipe and LibreTube do) [Web: NewPipe PR 11955, LibreTube PR 7069] | the device WebView; JavaScript from BgUtils | Possible. Those apps generate WEB tokens only, and fall back to no token on any failure. Our consumer would be yt-dlp, fed through `po_token`; argument form `youtube:po_token=CLIENT.gvs+TOKEN` is in the bundled source |
 | Owner pastes a token | nothing | Works but fragile (expires, platform-bound) and secret-handling is on the user |
 
 ## 4. If we ever build the WebView option: security gate (all must hold)
@@ -37,4 +37,4 @@ Cost [Judgment]: roughly a week including tests; maintenance follows BotGuard ch
 ## 5. Decision and triggers
 - **Do nothing now.** Keep the current clients.
 - Revisit when the T1 or later logs show `FORMATS_WITHHELD` or `HTTP_403_ON_MEDIA` on `web`-only formats for many links, or when yt-dlp changes the default clients to ones that require a token. The P2-4 extraction-health signal is the place to count this.
-- Open dependency: the exact `po_token` argument form is unverified for this yt-dlp version; check `--help`/source before any experiment.
+- The argument form is confirmed in the bundled source: `--extractor-args "youtube:po_token=CLIENT.gvs+TOKEN"` (`_video.py:3199`; subtitles use `.subs`). Still unproven on a device.

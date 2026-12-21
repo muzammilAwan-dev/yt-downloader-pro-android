@@ -61,6 +61,13 @@ abstract class ScreenshotBase(private val variant: String, private val fontScale
         compose.onNodeWithText("A link. Your choice. A saved file.").assertIsDisplayed()
     }
 
+    @Test fun homeExtractionFailing() {
+        shoot("home-extraction-failing") {
+            home(HomeState(phase = HomePhase.READY, engineReady = true, status = "Ready when you are."), degraded = true)
+        }
+        compose.onNodeWithText("Extraction is failing lately").assertIsDisplayed()
+    }
+
     @Test fun homeChoosing() {
         val state = HomeState(
             phase = HomePhase.CHOOSING,
@@ -128,7 +135,8 @@ abstract class ScreenshotBase(private val variant: String, private val fontScale
     }
 
     @Composable
-    private fun home(state: HomeState) = HomeScreen(
+    private fun home(state: HomeState, degraded: Boolean = false) = HomeScreen(
+        extractionDegraded = degraded,
         state = state,
         externalBusy = false,
         notificationAccess = NotificationAccess.ENABLED,

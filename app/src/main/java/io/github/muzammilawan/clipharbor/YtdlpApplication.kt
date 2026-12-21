@@ -10,9 +10,12 @@ import androidx.room.Room
 import io.github.muzammilawan.clipharbor.core.DownloadError
 import io.github.muzammilawan.clipharbor.core.DownloadForeground
 import io.github.muzammilawan.clipharbor.core.Engine
+import io.github.muzammilawan.clipharbor.core.ErrorCode
 import io.github.muzammilawan.clipharbor.core.FragmentPolicy
+import io.github.muzammilawan.clipharbor.core.HealthStatus
 import io.github.muzammilawan.clipharbor.core.MediaEntry
 import io.github.muzammilawan.clipharbor.core.SharedSessionOwner
+import io.github.muzammilawan.clipharbor.core.Stage
 import io.github.muzammilawan.clipharbor.diagnostics.AndroidNetworkProbe
 import io.github.muzammilawan.clipharbor.diagnostics.AndroidStorageProbe
 import io.github.muzammilawan.clipharbor.diagnostics.DiagnosticsState
@@ -21,7 +24,9 @@ import io.github.muzammilawan.clipharbor.diagnostics.ReportContextFactory
 import io.github.muzammilawan.clipharbor.diagnostics.SelfTestRunner
 import io.github.muzammilawan.clipharbor.diagnostics.StorageProbe
 import io.github.muzammilawan.clipharbor.download.DownloadService
+import io.github.muzammilawan.clipharbor.download.ExtractionHealthStore
 import io.github.muzammilawan.clipharbor.download.ForegroundAdmission
+import io.github.muzammilawan.clipharbor.download.MIGRATION_1_2
 import io.github.muzammilawan.clipharbor.download.NetworkStateReader
 import io.github.muzammilawan.clipharbor.download.PowerStateReader
 import io.github.muzammilawan.clipharbor.download.RoomTaskStore
@@ -40,15 +45,18 @@ import io.github.muzammilawan.clipharbor.publish.MediaStorePublisher
 import io.github.muzammilawan.clipharbor.publish.MediaStoreSweep
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /** A process-wide database/recovery owner; session/native leases remain independent of Activity lifetime. */
 class YtdlpApplication : Application() {
     private val taskDatabase by lazy {
-        Room.databaseBuilder(this, TaskDatabase::class.java, "tasks.db").build()
+        Room.databaseBuilder(this, TaskDatabase::class.java, "tasks.db").addMigrations(MIGRATION_1_2).build()
     }
     private val tasks by lazy { TaskRepository(RoomTaskStore(taskDatabase.tasks())) }
+    private val health by lazy { ExtractionHealthStore(taskDatabase.extractionOutcomes()) }
     private val engine: Engine by lazy { YoutubeDlEngine(this) }
     private val storage: StorageProbe by lazy { AndroidStorageProbe(this) }
     private val network: NetworkProbe by lazy { AndroidNetworkProbe() }
@@ -72,7 +80,7 @@ class YtdlpApplication : Application() {
 
     val sessions: SharedSessionOwner<DownloadSession> by lazy {
         SharedSessionOwner(Dispatchers.Main.immediate, create = { scope ->
-            DownloadSession(this, scope, engine, logger, storage, network, foreground, tasks)
+            DownloadSession(this, scope, engine, logger, storage, network, foreground, tasks, health)
         }, stop = DownloadSession::close)
     }
 
@@ -127,13 +135,14 @@ class YtdlpApplication : Application() {
 /** Home, diagnostics and publication share a session scope without retaining an Activity. */
 class DownloadSession(
     context: Context,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     val engine: Engine,
     val logger: AppLogger,
     val storage: StorageProbe,
     private val network: NetworkProbe,
     foreground: DownloadForeground,
     queue: TaskRepository,
+    private val health: ExtractionHealthStore,
 ) {
     private val appContext = context.applicationContext
     private val publisher = MediaStorePublisher(appContext)
@@ -144,6 +153,22 @@ class DownloadSession(
 
     @Volatile private var closed = false
 
+    /** Offline "extraction keeps failing" signal for the Home banner (slice P2-4). */
+    val extractionHealth: Flow<HealthStatus> = health.status()
+
+    private fun recordOutcome(ok: Boolean, code: ErrorCode?) {
+        scope.launch(Dispatchers.IO) {
+            runCatching { health.record(ok, code) }.onSuccess {
+                logger.event(
+                    'I',
+                    "extraction_outcome",
+                    stage = Stage.RESOLVING.name,
+                    fields = mapOf("ok" to ok.toString(), "code" to (code?.name ?: "none")),
+                )
+            }
+        }
+    }
+
     val home = HomeController(
         engine, scope, File(appContext.filesDir, "staging"), publish = { file ->
             publishMedia(file, mimeTypeFor(file))
@@ -151,6 +176,7 @@ class DownloadSession(
         observer = object : HomeObserver {
             override fun event(task: String?, stage: String, event: String, fields: Map<String, String>) {
                 if (closed) return
+                if (stage == Stage.RESOLVING.name && event == "ok") recordOutcome(true, null)
                 logger.event(
                     'I',
                     event,
@@ -161,7 +187,9 @@ class DownloadSession(
                 )
             }
             override fun failure(task: String?, error: DownloadError) {
-                if (!closed) logFailure(task, error)
+                if (closed) return
+                if (error.stage == Stage.RESOLVING) recordOutcome(false, error.code)
+                logFailure(task, error)
             }
             override fun line(task: String, stage: String, line: String) {
                 if (closed) return

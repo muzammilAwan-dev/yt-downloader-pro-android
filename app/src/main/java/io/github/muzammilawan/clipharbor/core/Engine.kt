@@ -84,6 +84,16 @@ data class EngineInfo(
         append(" ejs=").append(ejsVersion ?: "unknown")
         append(" jsRuntime=").append(jsRuntime ?: "missing")
         append(" ffmpeg=").append(ffmpegVersion ?: "missing")
+        append(" floor=").append(floorText())
+    }
+
+    fun floorStatus(): EngineFloor.Status = EngineFloor.status(ytdlpVersion)
+
+    /** `ok`, `BELOW_MIN(2026.08.19)` (outdated, shown loudly) or `unknown`. */
+    fun floorText(): String = when (floorStatus()) {
+        EngineFloor.Status.OK -> "ok"
+        EngineFloor.Status.BELOW_FLOOR -> "BELOW_MIN(${EngineFloor.MIN_YTDLP})"
+        EngineFloor.Status.UNKNOWN -> "unknown"
     }
 }
 

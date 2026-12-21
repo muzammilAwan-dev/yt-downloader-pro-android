@@ -73,9 +73,11 @@ abstract class TaskDao {
     }
 }
 
-@Database(entities = [TaskEntity::class], version = 1, exportSchema = true)
+@Database(entities = [TaskEntity::class, ExtractionOutcomeEntity::class], version = 2, exportSchema = true)
 abstract class TaskDatabase : RoomDatabase() {
     abstract fun tasks(): TaskDao
+
+    abstract fun extractionOutcomes(): ExtractionOutcomeDao
 }
 
 class RoomTaskStore(private val dao: TaskDao) : TaskStore {

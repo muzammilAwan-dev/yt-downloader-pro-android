@@ -15,13 +15,14 @@ Process (Claude web chat): `docs/WORKFLOW-CLAUDE-WEB.md`. Decisions DR-000..009:
 - Phase 2A shell (Home / Downloads / Library, link canonicalisation): host-tested; screenshots and device NOT PASSED. `docs/evidence/phase2a-delivery.md`.
 - Phase 2B (partial): Wi-Fi-only + `ACCESS_NETWORK_STATE`, startup sweep of `IS_PENDING`/staging, batch queue actions, `-N` setting, capped retry backoff.
   Host-tested; measurement table and stamped APK still missing.
-- Last host checks: sandbox 18 Dec `spotlessCheck detekt testDebugUnitTest` BUILD SUCCESSFUL, 400 tests, 0 failures, 0 skipped; owner PC 18 Dec `lintDebug assembleRelease` BUILD SUCCESSFUL.
+- Last host checks: sandbox 19 Dec `spotlessCheck detekt testDebugUnitTest` BUILD SUCCESSFUL, 426 tests, 0 failures, 0 skipped; owner PC 18 Dec `lintDebug assembleRelease` BUILD SUCCESSFUL.
 - Device evidence that exists: engine run and saves on Android 10 (`docs/evidence/phase1-owner-feedback.md`, `engine-refresh-2026.10.26.md`).
   Earlier `6bb477b` failed with media 403s after backgrounding (`foreground-6bb477b.md`); the engine refresh is not a proven general fix.
 
-## Current phase: P1/P2 documents done (19 Dec); next host work P2-1..P2-4 (toolchain), owner device session T1 after P3b
+## Current phase: P2 done (19 Dec, host-verified); next P3 reliability, then P3b share sheet; owner device session T1 after P3b
 - P0 exit gate met: sandbox 400 tests (379 + 21 screenshots), 0 failures; owner PC `lintDebug assembleRelease` OK; Spotless + detekt gates in CI; R8 keep rules; ADR 0002. Only a minified-build launch is untested (device-backlog row).
 - Device matrix ready: `docs/evidence/device-matrix.md` (run at T1). Notes: `docs/19-WRAPPER-CONTINGENCY.md`, `docs/20-PO-TOKEN-SPIKE.md`.
+- Newest yt-dlp is 2026.12.12 (bundled: 2026.10.26); refresh is an owner decision: `python3 tools/refresh-engine.py --dry-run --verify-signature --version 2026.12.12`. Database is now v2 (ADR 0003).
 - Toolchain parts: 57, generated 18 Dec with `-ExtraTasks spotlessCheck,detekt`. Sandbox has ~3 GB RAM; `setup.sh` limits the daemon. Screenshots: `docs/evidence/screens/`.
 - Open owner decision: Compose BOM 2026.11.01 reportedly needs compileSdk 37.1+; kept at 2026.09.00 (R84).
 - Owner-requested core flow: share from any app -> quick sheet -> background download with progress notification = phase P3b (`docs/17-UX-SPEC.md`, `docs/phases/P3b.md`).

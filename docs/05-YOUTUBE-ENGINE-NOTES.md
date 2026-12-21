@@ -63,3 +63,9 @@ Which of them needs a PO token changes; read the PO Token Guide table on the day
 
 - Datacenter IPs can be blocked while a phone hotspot works (one yt-dlp issue reports exactly this). [V anecdote] So a CI "canary" against
   YouTube from GitHub-hosted runners will be flaky. Run canaries from a device or self-hosted runner and keep them out of required checks.
+
+## Engine refresh runbook (P2-3, 2026-12-19)
+1. `python3 tools/refresh-engine.py --dry-run --verify-signature` (newest stable tag; add `--version YYYY.MM.DD` if the GitHub API is blocked). It refuses on any missing or wrong checksum.
+2. Run it again without `--dry-run`. It replaces `app/src/main/assets/engine/yt-dlp-<version>` and the pins in `YoutubeDlEngine.kt`.
+3. `./gradlew spotlessCheck detekt testDebugUnitTest`, then `python3 tools/check_exact_video_selectors.py`. Update `THIRD_PARTY_NOTICES.md`, `docs/STATE.md`, `EngineFloor.MIN_YTDLP` if a security fix ships, and add a `docs/evidence/` note.
+4. A refreshed engine counts as untested until the device matrix runs. Rollback: the previous APK, or `git revert` the refresh commit. Nothing is ever downloaded by the app (DR-008).

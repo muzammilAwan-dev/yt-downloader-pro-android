@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -95,6 +96,7 @@ fun HomeScreen(
     durableQueue: Boolean = false,
     onStageLink: () -> Unit = {},
     onSelectExactVideo: (String) -> Unit = {},
+    extractionDegraded: Boolean = false,
 ) {
     val enabled = !state.busy && !externalBusy
     val focusManager = LocalFocusManager.current
@@ -117,6 +119,28 @@ fun HomeScreen(
                 )
             }
             Text("Paste or share an HTTPS media link. You decide when to start.", style = MaterialTheme.typography.bodyMedium)
+            if (extractionDegraded) {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                ) {
+                    Column(
+                        Modifier.padding(16.dp).semantics(mergeDescendants = true) {},
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            "Extraction is failing lately",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        Text(
+                            "Several recent attempts failed for reasons a newer app may fix. Update the app. Other links may still work.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
+            }
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

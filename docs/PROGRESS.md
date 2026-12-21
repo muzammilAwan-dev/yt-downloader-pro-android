@@ -40,3 +40,7 @@ Older history (to 29 Nov 2026, 123 KB): `docs/archive/PROGRESS-to-2026-11-29.md`
 - P1-1: `docs/evidence/device-matrix.md`, 15 rows with exact steps, expected result and the log line to grep, two device columns (Android 10, Android 14+).
 - P2-5: `docs/19-WRAPPER-CONTINGENCY.md`. P2-6: `docs/20-PO-TOKEN-SPIKE.md` (R86). README lists both.
 - features.json: P1-1, P2-5, P2-6 `host_green`. No code changed, so no new test run; last full run was 18 Dec (400 tests).
+
+## 2026-12-19 P2-1..P2-4 (engine resilience, host-only)
+- P2-1 fixtures + 3 mapper fixes. P2-2 floor in header/Diagnostics. P2-3 `tools/refresh-engine.py` (+ runbook in docs/05). P2-4 health store, DB v2 migration, Home banner (ADR 0003).
+- Sandbox: `spotlessCheck detekt testDebugUnitTest` BUILD SUCCESSFUL, 426 tests, 0 failures; `tools/test_refresh_engine.py` 14 tests OK. Not done: device runs (matrix rows added), a refresh to 2026.12.12.

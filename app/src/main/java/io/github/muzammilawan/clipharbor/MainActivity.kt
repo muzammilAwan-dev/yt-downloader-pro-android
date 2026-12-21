@@ -33,6 +33,7 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import io.github.muzammilawan.clipharbor.core.FragmentPolicy
+import io.github.muzammilawan.clipharbor.core.HealthStatus
 import io.github.muzammilawan.clipharbor.core.MediaEntry
 import io.github.muzammilawan.clipharbor.core.SharedSessionOwner
 import io.github.muzammilawan.clipharbor.core.SiteShortcut
@@ -173,6 +174,7 @@ class MainActivity : ComponentActivity() {
     private fun AppRoute() {
         val ui by home.state.collectAsState()
         val tasks by home.tasks.collectAsState(initial = emptyList())
+        val extractionHealth by session.extractionHealth.collectAsState(initial = HealthStatus.OK)
         val state = diagnostics
         BackHandler(enabled = showDiagnostics || destination != AppDestination.HOME) {
             logger.action(if (showDiagnostics) UserAction.BACK_TO_DOWNLOADS else UserAction.BACK_TO_HOME, ui.phase.name)
@@ -228,6 +230,7 @@ class MainActivity : ComponentActivity() {
             onDiagnostics = ::openDiagnostics,
             home = {
                 HomeScreen(
+                    extractionDegraded = extractionHealth == HealthStatus.DEGRADED,
                     state = ui, externalBusy = state.busy, onUrlChange = {
                         logger.action(UserAction.EDIT_LINK, ui.phase.name)
                         home.editUrl(it)

@@ -1,0 +1,164 @@
+# Real yt-dlp output for ErrorMapper (slice P2-1). One block per case, blocks start with "### name".
+# provenance: source    = the quoted anchor phrases are checked against the bundled yt-dlp 2026.10.26 source by the test.
+#             composite = real yt-dlp line shapes plus a Python/OS error text; not checkable against the source.
+#             web       = wording from public issue reports (YouTube's own server text); not in the bundled source.
+# Placeholders like the video id are filled in; everything else is verbatim. Add a block when a new failure shows up in a log.
+
+### js_runtime_warning
+provenance: source
+source: _video.py:2995
+stage: RESOLVING
+expect: JS_RUNTIME_MISSING
+anchor: No supported JavaScript runtime could be found
+text:
+WARNING: No supported JavaScript runtime could be found. Only deno is enabled by default; to use another runtime add  --js-runtimes RUNTIME[:PATH]  to your command/config. YouTube extraction without a JS runtime has been deprecated, and some formats may be missing. See  https://github.com/yt-dlp/yt-dlp/wiki/EJS  for details on installing one
+
+### signature_solving_failed_alone
+provenance: source
+source: _video.py:3351
+stage: RESOLVING
+expect: ENGINE_OUTDATED
+anchor: Signature solving failed: Some formats may be missing
+text:
+WARNING: [youtube] dQw4w9WgXcQ: Signature solving failed: Some formats may be missing. Ensure you have a supported JavaScript runtime and challenge solver script distribution installed. Review any warnings presented before this message. For more details, refer to  https://github.com/yt-dlp/yt-dlp/wiki/EJS
+
+### n_challenge_failed_then_no_formats
+provenance: source
+source: _video.py:3355
+stage: RESOLVING
+expect: FORMATS_WITHHELD
+anchor: n challenge solving failed: Some formats may be missing
+anchor: Requested format is not available. Use --list-formats for a list of available formats
+text:
+WARNING: [youtube] dQw4w9WgXcQ: n challenge solving failed: Some formats may be missing. Ensure you have a supported JavaScript runtime and challenge solver script distribution installed. Review any warnings presented before this message. For more details, refer to  https://github.com/yt-dlp/yt-dlp/wiki/EJS
+ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+
+### gvs_po_token_skipped_then_no_formats
+provenance: source
+source: _video.py:3197
+stage: RESOLVING
+expect: FORMATS_WITHHELD
+anchor: formats require a GVS PO Token which was not provided
+anchor: They will be skipped as they may yield HTTP Error 403
+text:
+WARNING: [youtube] dQw4w9WgXcQ: mweb client https formats require a GVS PO Token which was not provided. They will be skipped as they may yield HTTP Error 403. You can manually pass a GVS PO Token for this client with --extractor-args "youtube:po_token=mweb.gvs+XXX". For more information, refer to  https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide
+ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats
+
+### gvs_po_token_warning_then_network_down
+provenance: composite
+source: _video.py:3197 + Python errno
+stage: DOWNLOADING
+expect: NETWORK_OFFLINE
+text:
+WARNING: [youtube] dQw4w9WgXcQ: mweb client https formats require a GVS PO Token which was not provided. They will be skipped as they may yield HTTP Error 403. You can manually pass a GVS PO Token for this client with --extractor-args "youtube:po_token=mweb.gvs+XXX". For more information, refer to  https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide
+ERROR: unable to download video data: [Errno 101] Network is unreachable
+
+### sabr_missing_url_warning
+provenance: source
+source: _video.py:3538
+stage: RESOLVING
+expect: FORMATS_WITHHELD
+anchor: have been skipped as they are missing a URL
+anchor: YouTube may have enabled the SABR-only streaming experiment for
+text:
+WARNING: [youtube] Some tv client https formats have been skipped as they are missing a URL. YouTube may have enabled the SABR-only streaming experiment for the current session. See  https://github.com/yt-dlp/yt-dlp/issues/12482  for more details
+
+### all_player_responses_invalid_ip_block
+provenance: source
+source: _video.py:3186
+stage: RESOLVING
+expect: AGE_OR_BOT_GATE
+anchor: All player responses are invalid. Your IP is likely being blocked by Youtube
+text:
+ERROR: [youtube] dQw4w9WgXcQ: All player responses are invalid. Your IP is likely being blocked by Youtube
+
+### failed_to_extract_any_player_response
+provenance: source
+source: _video.py:3188
+stage: RESOLVING
+expect: ENGINE_OUTDATED
+anchor: Failed to extract any player response
+text:
+ERROR: [youtube] dQw4w9WgXcQ: Failed to extract any player response; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U
+
+### bot_gate_server_text
+provenance: web
+source: YouTube playability reason, public issue reports
+stage: RESOLVING
+expect: AGE_OR_BOT_GATE
+text:
+ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies
+
+### media_403
+provenance: source
+source: networking/exceptions.py:63
+stage: DOWNLOADING
+expect: HTTP_403_ON_MEDIA
+anchor: HTTP Error {response.status}: {response.reason}
+text:
+ERROR: unable to download video data: HTTP Error 403: Forbidden
+
+### geo_restricted
+provenance: source
+source: extractor/common.py:1256
+stage: RESOLVING
+expect: GEO_BLOCKED
+anchor: This video is not available from your location due to geo restriction
+text:
+ERROR: [vimeo] 123456789: This video is not available from your location due to geo restriction
+
+### no_space_left
+provenance: composite
+source: Python OSError
+stage: DOWNLOADING
+expect: NO_SPACE
+text:
+ERROR: [Errno 28] No space left on device
+
+### dns_failure_while_resolving
+provenance: composite
+source: common.py:915 shape + Python errno
+stage: RESOLVING
+expect: NETWORK_OFFLINE
+text:
+ERROR: [youtube] dQw4w9WgXcQ: Unable to download API page: [Errno -3] Temporary failure in name resolution
+
+### read_timeout_while_resolving
+provenance: composite
+source: common.py:915 shape + Python ssl text
+stage: RESOLVING
+expect: RESOLVE_TIMEOUT
+text:
+ERROR: [youtube] dQw4w9WgXcQ: Unable to download API page: The read operation timed out
+
+### read_timeout_while_downloading
+provenance: composite
+source: Python ssl text
+stage: DOWNLOADING
+expect: NETWORK_TIMEOUT
+text:
+ERROR: unable to download video data: The read operation timed out
+
+### private_video
+provenance: web
+source: YouTube playability reason
+stage: RESOLVING
+expect: UNAVAILABLE
+text:
+ERROR: [youtube] dQw4w9WgXcQ: Private video. Sign in if you've been granted access to this video
+
+### video_unavailable
+provenance: web
+source: YouTube playability reason
+stage: RESOLVING
+expect: UNAVAILABLE
+text:
+ERROR: [youtube] dQw4w9WgXcQ: Video unavailable. This video is not available
+
+### unsupported_url
+provenance: composite
+source: yt-dlp generic extractor shape
+stage: RESOLVING
+expect: UNAVAILABLE
+text:
+ERROR: Unsupported URL: https://example.com/page
